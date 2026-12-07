@@ -1,0 +1,356 @@
+[
+  {
+    "id": "apigateway-001",
+    "domain": "troubleshooting",
+    "services": [
+      "API Gateway"
+    ],
+    "type": "single",
+    "difficulty": 1,
+    "question": "REST API の GET /products は、同じ内容のリクエストが非常に多く、バックエンドの Lambda 関数の負荷が高い。商品情報は 5 分程度古くてもかまわない。最も簡単な対策はどれか。",
+    "choices": [
+      "ステージキャッシュを有効にし、TTL を 300 秒にしてバックエンドの呼び出しを減らす",
+      "Lambda 関数の予約済み同時実行数を増やし、負荷に耐えられるようにする",
+      "使用量プランでスロットリングを設定し、バックエンドへの呼び出しを減らす",
+      "HTTP API に移行し、同じリクエストの応答を自動で再利用させる"
+    ],
+    "answer": [
+      0
+    ],
+    "explanation": "REST API のステージキャッシュを有効にすると、TTL の間は同じリクエストにキャッシュから応答し、バックエンドを呼び出しません。TTL のデフォルトは 300 秒です。スロットリングでは負荷は下がりますが、クライアントへのエラーが増えます。",
+    "references": [
+      "https://docs.aws.amazon.com/apigateway/latest/developerguide/api-gateway-caching.html"
+    ]
+  },
+  {
+    "id": "apigateway-002",
+    "domain": "development",
+    "services": [
+      "API Gateway"
+    ],
+    "type": "single",
+    "difficulty": 1,
+    "question": "取引先ごとに API キーを発行し、取引先 A には月 10,000 回まで、取引先 B には月 100,000 回まで、それぞれ秒間リクエスト数の上限も変えて提供したい。REST API で使う機能はどれか。",
+    "choices": [
+      "使用量プラン",
+      "リソースポリシー",
+      "Lambda オーソライザー",
+      "ステージ変数"
+    ],
+    "answer": [
+      0
+    ],
+    "explanation": "使用量プランは、API キーごとにスロットリング（レートとバースト）とクォータ（日・週・月あたりの上限）を設定できます。API キーは識別と利用量の管理のためのもので、認証には Cognito や IAM、Lambda オーソライザーを使います。",
+    "references": [
+      "https://docs.aws.amazon.com/apigateway/latest/developerguide/api-gateway-api-usage-plans.html"
+    ]
+  },
+  {
+    "id": "apigateway-003",
+    "domain": "deployment",
+    "services": [
+      "API Gateway"
+    ],
+    "type": "single",
+    "difficulty": 1,
+    "question": "バックエンドの実装が終わる前に、フロントエンドのチームが API を呼び出して画面を作り始めたい。API Gateway に決まった形の応答を返させるには、どの統合タイプを使うか。",
+    "choices": [
+      "Mock 統合",
+      "Lambda プロキシ統合",
+      "HTTP プロキシ統合",
+      "VPC リンク"
+    ],
+    "answer": [
+      0
+    ],
+    "explanation": "Mock 統合は、バックエンドを呼ばずに、統合レスポンスのマッピングテンプレートで定義した応答を返します。外部依存がまだない段階の開発やテストに使えます。",
+    "references": [
+      "https://docs.aws.amazon.com/apigateway/latest/developerguide/how-to-mock-integration.html"
+    ]
+  },
+  {
+    "id": "apigateway-004",
+    "domain": "deployment",
+    "services": [
+      "API Gateway",
+      "Lambda"
+    ],
+    "type": "single",
+    "difficulty": 2,
+    "question": "1 つの REST API に dev と prod の 2 つのステージがある。dev ステージからは Lambda 関数の dev エイリアスを、prod ステージからは prod エイリアスを呼び出したい。統合の設定を 1 つで済ませる方法はどれか。",
+    "choices": [
+      "ステージ変数を定義し、統合の関数 ARN でその変数を参照してエイリアスを切り替える",
+      "ステージごとに別の API を作り、それぞれの統合でエイリアスを指定する",
+      "Lambda 関数の環境変数でステージを判定し、関数の中で処理を切り替える",
+      "使用量プランをステージごとに作り、呼び出し先のエイリアスを設定する"
+    ],
+    "answer": [
+      0
+    ],
+    "explanation": "ステージ変数を使うと、同じ統合設定のままステージごとに呼び出し先を変えられます。Lambda 関数を呼び出す場合は、各エイリアスに API Gateway からの呼び出しを許可するリソースベースポリシーも追加します。例えば、ステージ変数 lambdaAlias を定義し、統合の関数 ARN の末尾に :${stageVariables.lambdaAlias} を付けます。",
+    "references": [
+      "https://docs.aws.amazon.com/apigateway/latest/developerguide/stage-variables.html"
+    ]
+  },
+  {
+    "id": "apigateway-005",
+    "domain": "security",
+    "services": [
+      "API Gateway",
+      "Lambda"
+    ],
+    "type": "single",
+    "difficulty": 2,
+    "question": "既存の社内認証基盤が独自形式のトークンを発行している。REST API の各リクエストで、このトークンを検証してから Lambda 関数に渡したい。どの方法を使うか。",
+    "choices": [
+      "Lambda オーソライザーでトークンを検証し、許可・拒否のポリシーを返す",
+      "Cognito ユーザープールオーソライザーで独自形式のトークンを検証する",
+      "API キーを必須にし、社内認証基盤のトークンを API キーとして使う",
+      "リソースポリシーで送信元 IP を制限し、社内からの呼び出しだけを許可する"
+    ],
+    "answer": [
+      0
+    ],
+    "explanation": "Lambda オーソライザーは、トークン（ヘッダー）やリクエストパラメータを独自のロジックで検証し、許可・拒否を表す IAM ポリシーを返します。結果はキャッシュでき、オーソライザーの呼び出し回数を減らせます。Cognito オーソライザーは Cognito ユーザープールのトークン専用です。",
+    "references": [
+      "https://docs.aws.amazon.com/apigateway/latest/developerguide/apigateway-use-lambda-authorizer.html"
+    ]
+  },
+  {
+    "id": "apigateway-006",
+    "domain": "troubleshooting",
+    "services": [
+      "API Gateway",
+      "Lambda"
+    ],
+    "type": "single",
+    "difficulty": 2,
+    "question": "https://app.example.com のブラウザから、Lambda プロキシ統合の REST API を呼び出すと「blocked by CORS policy」と表示される。API Gateway のコンソールで CORS を有効にしたが、GET ではまだ同じエラーになる。残っている対処はどれか。",
+    "choices": [
+      "Lambda 関数の応答に、Access-Control-Allow-Origin などの CORS ヘッダーを含める",
+      "API キーを必須にし、ブラウザからのリクエストを識別できるようにする",
+      "Lambda 関数のタイムアウトを延ばし、プリフライトの応答を待てるようにする",
+      "API をプライベート API に変更し、同じオリジンからの呼び出しとして扱う"
+    ],
+    "answer": [
+      0
+    ],
+    "explanation": "プロキシ統合では、バックエンドのレスポンスがそのままクライアントに返ります。コンソールで CORS を有効にすると OPTIONS（プリフライト）は設定されますが、実際の GET の応答には Lambda 関数自身が Access-Control-Allow-Origin などのヘッダーを付ける必要があります。",
+    "references": [
+      "https://docs.aws.amazon.com/apigateway/latest/developerguide/how-to-cors.html"
+    ]
+  },
+  {
+    "id": "apigateway-007",
+    "domain": "troubleshooting",
+    "services": [
+      "API Gateway"
+    ],
+    "type": "single",
+    "difficulty": 1,
+    "question": "セール開始直後に、クライアントが API Gateway から HTTP 429 Too Many Requests を多く受け取った。この原因と、クライアント側で取るべき対応の組み合わせとして正しいものはどれか。",
+    "choices": [
+      "スロットリングの上限超過。指数バックオフとジッターで再試行する",
+      "認証トークンの期限切れ。トークンを取り直してから同じリクエストを送る",
+      "バックエンドのタイムアウト。同じリクエストをすぐに繰り返し送る",
+      "リクエスト本文の形式誤り。スキーマに合わせてリクエストを修正する"
+    ],
+    "answer": [
+      0
+    ],
+    "explanation": "429 はスロットリング（ステージ・メソッド・使用量プランなどのレート上限超過）を示します。クライアントは待機時間を指数的に延ばし、ランダムな揺らぎ（ジッター）を加えて再試行します。恒常的に足りない場合は、上限の引き上げやキャッシュも検討します。",
+    "references": [
+      "https://docs.aws.amazon.com/apigateway/latest/developerguide/api-gateway-request-throttling.html"
+    ]
+  },
+  {
+    "id": "apigateway-008",
+    "domain": "development",
+    "services": [
+      "API Gateway"
+    ],
+    "type": "single",
+    "difficulty": 2,
+    "question": "POST /orders で、リクエスト本文に必須項目がない不正なリクエストまで Lambda 関数が呼び出され、無駄なコストがかかっている。Lambda を呼ぶ前に API Gateway で弾くには、どうすればよいか。",
+    "choices": [
+      "リクエストバリデーターで、本文を JSON スキーマのモデルで検証する",
+      "Lambda 関数の先頭で本文を検証し、不正なら 400 を返して終了する",
+      "ステージキャッシュを有効にし、不正なリクエストへの応答を再利用する",
+      "統合タイプを Mock にし、不正なリクエストには固定のエラーを返す"
+    ],
+    "answer": [
+      0
+    ],
+    "explanation": "REST API のリクエスト検証では、必須のパラメータやヘッダー、モデル（JSON スキーマ）に合う本文かを API Gateway が確認し、不正なら 400 を返して統合を呼び出しません。",
+    "references": [
+      "https://docs.aws.amazon.com/apigateway/latest/developerguide/api-gateway-method-request-validation.html"
+    ]
+  },
+  {
+    "id": "apigateway-009",
+    "domain": "development",
+    "services": [
+      "API Gateway",
+      "SQS",
+      "Lambda"
+    ],
+    "type": "single",
+    "difficulty": 2,
+    "question": "REST API の POST /reports で、レポート作成に 3〜5 分かかる。現在は API Gateway から Lambda 関数を同期で呼んでいるため、クライアントにタイムアウトエラーが返る。最も適切な設計はどれか。",
+    "choices": [
+      "SQS にリクエストを入れて 202 を返し、別の Lambda 関数で非同期に処理する",
+      "Lambda 関数のタイムアウトを 15 分に延ばし、レポートの完成まで待たせる",
+      "API Gateway のキャッシュを有効にし、2 回目以降はすぐに応答できるようにする",
+      "Lambda 関数のメモリを最大にし、レポート作成を短時間で終わらせる"
+    ],
+    "answer": [
+      0
+    ],
+    "explanation": "REST API の統合タイムアウトはデフォルトで最大 29 秒なので、Lambda 関数のタイムアウトを延ばしても API Gateway が先にタイムアウトします（リージョン API とプライベート API は申請で引き上げられますが、数分間クライアントを待たせる設計は避けます）。時間のかかる処理は、受け付けだけを同期で行い、本体は SQS などを使って非同期にします。応答にはジョブ ID を含め、クライアントは別の API などで完了を確認します。",
+    "references": [
+      "https://docs.aws.amazon.com/apigateway/latest/developerguide/api-gateway-execution-service-limits-table.html"
+    ]
+  },
+  {
+    "id": "apigateway-010",
+    "domain": "development",
+    "services": [
+      "API Gateway",
+      "Lambda"
+    ],
+    "type": "single",
+    "difficulty": 2,
+    "question": "チャットアプリで、サーバー側からクライアントへ即座にメッセージを送りたい。クライアントとサーバーの間で接続を保ち、双方向に通信する必要がある。API Gateway で使うものはどれか。",
+    "choices": [
+      "WebSocket API",
+      "REST API とステージキャッシュの組み合わせ",
+      "HTTP API と、クライアントからの 1 秒ごとのポーリング",
+      "REST API の Mock 統合と、長めのタイムアウト設定"
+    ],
+    "answer": [
+      0
+    ],
+    "explanation": "WebSocket API は、クライアントと API Gateway の間で持続的な接続を保ちます。バックエンドは接続 ID を使って @connections API を呼び、サーバー側から任意のタイミングでクライアントにメッセージを送れます。",
+    "references": [
+      "https://docs.aws.amazon.com/apigateway/latest/developerguide/apigateway-websocket-api.html",
+      "https://docs.aws.amazon.com/apigateway/latest/developerguide/apigateway-how-to-call-websocket-api-connections.html"
+    ]
+  },
+  {
+    "id": "apigateway-011",
+    "domain": "development",
+    "services": [
+      "API Gateway"
+    ],
+    "type": "single",
+    "difficulty": 2,
+    "question": "古い社内システムは独自の項目名の JSON しか受け付けない。クライアントからのリクエストの項目名を API Gateway で変換してからバックエンドに渡したい。バックエンドのコードは変えられない。REST API でどう設定するか。",
+    "choices": [
+      "非プロキシ統合にして、マッピングテンプレートで本文を変換する",
+      "Lambda プロキシ統合にして、そのままバックエンドに渡して変換させる",
+      "使用量プランを設定し、取引先ごとに項目名の変換ルールを割り当てる",
+      "ステージ変数で項目名の対応表を定義し、統合で自動変換させる"
+    ],
+    "answer": [
+      0
+    ],
+    "explanation": "非プロキシ（カスタム）統合では、マッピングテンプレート（VTL）でリクエスト・レスポンスの形を変換できます。プロキシ統合ではリクエストがほぼそのまま渡されるため、変換はバックエンド側で行う必要があります。",
+    "references": [
+      "https://docs.aws.amazon.com/apigateway/latest/developerguide/models-mappings.html"
+    ]
+  },
+  {
+    "id": "apigateway-012",
+    "domain": "deployment",
+    "services": [
+      "API Gateway"
+    ],
+    "type": "single",
+    "difficulty": 2,
+    "question": "REST API の新しいデプロイを、本番ステージのトラフィックの 5% だけに試してから全体に広げたい。どの機能を使うか。",
+    "choices": [
+      "ステージのカナリアリリース",
+      "使用量プランによる段階的な公開",
+      "ステージキャッシュの段階的な切り替え",
+      "リソースポリシーによるトラフィックの振り分け"
+    ],
+    "answer": [
+      0
+    ],
+    "explanation": "API Gateway のカナリアリリースは、ステージのトラフィックの指定した割合を新しいデプロイに流し、残りを既存のデプロイで処理します。問題がなければカナリアを昇格し、問題があれば削除して元に戻します。",
+    "references": [
+      "https://docs.aws.amazon.com/apigateway/latest/developerguide/canary-release.html"
+    ]
+  },
+  {
+    "id": "apigateway-013",
+    "domain": "troubleshooting",
+    "services": [
+      "API Gateway",
+      "CloudWatch"
+    ],
+    "type": "single",
+    "difficulty": 2,
+    "question": "REST API の応答が遅い。CloudWatch で見ると、Latency は平均 900 ミリ秒、IntegrationLatency は平均 120 ミリ秒だった。この結果から考えられることとして最も適切なものはどれか。",
+    "choices": [
+      "時間の多くは API Gateway 側の処理（オーソライザーなど）で使われている",
+      "バックエンドの処理が遅いことが主な原因で、統合先の改善が必要である",
+      "クライアントのネットワークが原因であることが、この 2 つの値から確定した",
+      "キャッシュのヒット率が 100% で、バックエンドがほとんど呼ばれていない"
+    ],
+    "answer": [
+      0
+    ],
+    "explanation": "IntegrationLatency はバックエンドとのやり取りの時間、Latency は API Gateway がリクエストを受けてから応答するまでの全体の時間です。差が大きい場合は、Lambda オーソライザーやマッピングなど、API Gateway 側の処理を調べます。",
+    "references": [
+      "https://docs.aws.amazon.com/apigateway/latest/developerguide/api-gateway-metrics-and-dimensions.html"
+    ]
+  },
+  {
+    "id": "apigateway-014",
+    "domain": "troubleshooting",
+    "services": [
+      "API Gateway",
+      "Lambda"
+    ],
+    "type": "single",
+    "difficulty": 2,
+    "question": "Lambda プロキシ統合の API を呼ぶと 502 Bad Gateway になる。Lambda 関数のログではエラーはなく、関数は { \"message\": \"ok\" } というオブジェクトを返している。原因として最も可能性が高いものはどれか。",
+    "choices": [
+      "戻り値に statusCode や文字列の body がなく、プロキシ統合の形式になっていない",
+      "API Gateway のキャッシュが有効になっており、古い応答が返されている",
+      "関数のメモリが少なすぎて、応答を API Gateway に返しきれていない",
+      "API キーが設定されておらず、API Gateway が応答を拒否している"
+    ],
+    "answer": [
+      0
+    ],
+    "explanation": "Lambda プロキシ統合では、関数は statusCode、headers、body（文字列）などを持つ決まった形式の JSON を返す必要があります。形式が違うと、関数が成功していても API Gateway は 502 を返します。",
+    "references": [
+      "https://docs.aws.amazon.com/apigateway/latest/developerguide/set-up-lambda-proxy-integrations.html"
+    ]
+  },
+  {
+    "id": "appsync-001",
+    "domain": "development",
+    "services": [
+      "AppSync"
+    ],
+    "type": "single",
+    "difficulty": 1,
+    "question": "スポーツ速報アプリで、スコアが更新されたら閲覧中のすべての画面に即座に反映したい。データ取得には GraphQL を使っている。AppSync で使う機能はどれか。",
+    "choices": [
+      "GraphQL のサブスクリプション",
+      "GraphQL のクエリを 1 秒ごとにポーリングする",
+      "パイプラインリゾルバーのキャッシュ",
+      "API キー認証"
+    ],
+    "answer": [
+      0
+    ],
+    "explanation": "AppSync のサブスクリプションは、ミューテーション（データ変更）をきっかけに、購読しているクライアントへ WebSocket で変更をプッシュします。ポーリングは無駄なリクエストが増え、反映も遅れます。",
+    "references": [
+      "https://docs.aws.amazon.com/appsync/latest/devguide/aws-appsync-real-time-data.html"
+    ]
+  }
+]

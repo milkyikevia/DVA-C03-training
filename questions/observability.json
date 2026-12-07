@@ -1,0 +1,335 @@
+[
+  {
+    "id": "cloudwatch-001",
+    "domain": "troubleshooting",
+    "services": [
+      "CloudWatch",
+      "Lambda"
+    ],
+    "type": "single",
+    "difficulty": 2,
+    "question": "Lambda 関数から「注文金額」のカスタムメトリクスを出したい。呼び出しのたびに PutMetricData を同期で呼ぶと、レイテンシーが増え、API の呼び出し回数も多くなる。最も適した方法はどれか。",
+    "choices": [
+      "埋め込みメトリクスフォーマット（EMF）の JSON をログに出力する",
+      "PutMetricData を呼び出すたびに新しいスレッドを作り、非同期にする",
+      "メトリクスの値を DynamoDB に保存し、ダッシュボードで集計する",
+      "CloudTrail のデータイベントを有効にし、呼び出しを数える"
+    ],
+    "answer": [
+      0
+    ],
+    "explanation": "EMF は、メトリクスの定義を含む構造化 JSON をログとして出力すると、CloudWatch が非同期にメトリクスを抽出する仕組みです。関数の中で API を呼ばずに済み、ログとして詳細なデータも残せます。",
+    "references": [
+      "https://docs.aws.amazon.com/AmazonCloudWatch/latest/monitoring/CloudWatch_Embedded_Metric_Format.html"
+    ]
+  },
+  {
+    "id": "cloudwatch-002",
+    "domain": "troubleshooting",
+    "services": [
+      "CloudWatch Logs",
+      "CloudWatch",
+      "SNS"
+    ],
+    "type": "single",
+    "difficulty": 1,
+    "question": "アプリのログに「PaymentFailed」という文字列が 5 分間に 10 回以上出たら、担当者にメールで知らせたい。どう構成するか。",
+    "choices": [
+      "メトリクスフィルターでメトリクス化し、アラームから SNS で通知する",
+      "CloudTrail で PaymentFailed を検索し、見つかったらメールで知らせる",
+      "X-Ray のサンプリングルールで PaymentFailed を含むリクエストを記録する",
+      "ログの保持期間を 5 分にし、期限切れのログ件数を数える"
+    ],
+    "answer": [
+      0
+    ],
+    "explanation": "メトリクスフィルターは、ログイベントからパターンに一致するものを数えたり、数値を取り出したりしてメトリクスとして発行します。そのメトリクスにアラームを設定すれば、しきい値を超えたときに SNS などで通知できます。",
+    "references": [
+      "https://docs.aws.amazon.com/AmazonCloudWatch/latest/logs/MonitoringLogData.html"
+    ]
+  },
+  {
+    "id": "cloudwatch-003",
+    "domain": "troubleshooting",
+    "services": [
+      "CloudWatch Logs"
+    ],
+    "type": "single",
+    "difficulty": 1,
+    "question": "障害の調査で、複数の Lambda 関数のロググループから、直近 1 時間の ERROR を含むログを抽出し、関数ごとの件数を集計したい。ログを別の場所にエクスポートせずに行うには、どうすればよいか。",
+    "choices": [
+      "CloudWatch Logs Insights で複数のロググループをまとめて検索する",
+      "ログを S3 にエクスポートしてから Athena で検索・集計する",
+      "CloudWatch アラームの履歴から、ERROR の発生回数を確認する",
+      "AWS Config の変更履歴から、各関数のエラーを確認する"
+    ],
+    "answer": [
+      0
+    ],
+    "explanation": "CloudWatch Logs Insights は、専用のクエリ言語で複数のロググループをまとめて検索・集計できます。例えば filter で ERROR を含む行に絞り、stats count(*) by で件数を集計します。",
+    "references": [
+      "https://docs.aws.amazon.com/AmazonCloudWatch/latest/logs/AnalyzingLogData.html"
+    ]
+  },
+  {
+    "id": "cloudwatch-004",
+    "domain": "troubleshooting",
+    "services": [
+      "CloudWatch"
+    ],
+    "type": "multi",
+    "difficulty": 2,
+    "question": "アプリのログ出力を、後で検索・集計しやすい形に改善したい。構造化ログのベストプラクティスとして適切なものを 2 つ選べ。",
+    "choices": [
+      "ログを JSON にし、レベルやリクエスト ID を決まったキーで含める",
+      "サービスをまたいで同じ相関 ID をログに含める",
+      "すべての情報を 1 つの自由な文章にまとめ、人が読みやすくする",
+      "パスワードやトークンも、調査に使えるようにそのまま出力する",
+      "エラーのときだけログを出力し、ログの量とコストを減らす"
+    ],
+    "answer": [
+      0,
+      1
+    ],
+    "explanation": "JSON の構造化ログは、Logs Insights などでフィールドを指定して検索・集計できます。相関 ID を含めると、複数のサービスにまたがる処理を追跡できます。機密情報はログに出さないか、マスクします。",
+    "references": [
+      "https://docs.aws.amazon.com/lambda/latest/dg/monitoring-cloudwatchlogs-logformat.html"
+    ]
+  },
+  {
+    "id": "cloudwatch-005",
+    "domain": "troubleshooting",
+    "services": [
+      "CloudWatch"
+    ],
+    "type": "single",
+    "difficulty": 2,
+    "question": "CPU 使用率、エラー率、レイテンシーにそれぞれアラームがあり、1 つの障害で通知が何通も届いて対応が混乱している。「エラー率とレイテンシーの両方が悪化したときだけ」通知したい。何を使うか。",
+    "choices": [
+      "複合アラーム",
+      "メトリクスフィルター",
+      "Logs Insights",
+      "CloudTrail Insights"
+    ],
+    "answer": [
+      0
+    ],
+    "explanation": "複合アラームは、複数のアラームの状態を AND・OR・NOT で組み合わせたルールで判定します。個々のアラームの通知を止め、複合アラームだけで通知すると、ノイズを減らせます。",
+    "references": [
+      "https://docs.aws.amazon.com/AmazonCloudWatch/latest/monitoring/Create_Composite_Alarm.html"
+    ]
+  },
+  {
+    "id": "cloudwatch-006",
+    "domain": "troubleshooting",
+    "services": [
+      "CloudWatch"
+    ],
+    "type": "single",
+    "difficulty": 2,
+    "question": "取引システムのカスタムメトリクスを 1 分ごとに送っているが、数秒間の急なスパイクを見逃してしまう。秒単位で記録し、短い間隔で評価するアラームを設定したい。どうするか。",
+    "choices": [
+      "高解像度のカスタムメトリクス（StorageResolution 1）にする",
+      "メトリクスの保持期間を延ばし、細かいデータを残せるようにする",
+      "ダッシュボードの更新間隔を短くし、スパイクを見逃さないようにする",
+      "メトリクスにディメンションを追加し、秒単位の値を記録する"
+    ],
+    "answer": [
+      0
+    ],
+    "explanation": "高解像度のカスタムメトリクスは 1 秒単位で記録でき、アラームも 10 秒や 30 秒の期間で評価できます。標準解像度のメトリクスは 1 分単位です。",
+    "references": [
+      "https://docs.aws.amazon.com/AmazonCloudWatch/latest/monitoring/publishingMetrics.html",
+      "https://docs.aws.amazon.com/AmazonCloudWatch/latest/APIReference/API_MetricDatum.html"
+    ]
+  },
+  {
+    "id": "cloudwatch-007",
+    "domain": "troubleshooting",
+    "services": [
+      "CloudWatch Logs"
+    ],
+    "type": "single",
+    "difficulty": 2,
+    "question": "Lambda 関数の JSON 形式のログで、level が ERROR のログを新しい順に 20 件表示したい。CloudWatch Logs Insights の標準のクエリ言語（Logs Insights QL）で書いたクエリとして正しいものはどれか。",
+    "choices": [
+      "fields @timestamp, @message | filter level = \"ERROR\" | sort @timestamp desc | limit 20",
+      "SELECT @timestamp, @message FROM logs WHERE level = 'ERROR' ORDER BY @timestamp DESC LIMIT 20",
+      "fields @timestamp, @message | grep level ERROR | head -20 | sort desc",
+      "stats count(*) by level | filter level = \"ERROR\" | limit 20"
+    ],
+    "answer": [
+      0
+    ],
+    "explanation": "Logs Insights は、fields・filter・sort・limit・stats などのコマンドをパイプでつなぐ専用のクエリ言語を使います。JSON 形式のログのフィールドは自動で検出され、filter で条件に使えます。最後の選択肢は件数の集計で、ログそのものは表示されません。",
+    "references": [
+      "https://docs.aws.amazon.com/AmazonCloudWatch/latest/logs/CWL_QuerySyntax.html"
+    ]
+  },
+  {
+    "id": "cloudwatch-008",
+    "domain": "troubleshooting",
+    "services": [
+      "CodeDeploy",
+      "EventBridge",
+      "SNS"
+    ],
+    "type": "single",
+    "difficulty": 2,
+    "question": "CodeDeploy のデプロイが成功・失敗したら、チームに自動で通知したい。最も簡単な方法はどれか。",
+    "choices": [
+      "EventBridge ルールで CodeDeploy の状態変化を受け、SNS に送る",
+      "デプロイ用のインスタンスで cron を動かし、エージェントのログを監視する",
+      "CloudTrail のイベント履歴を毎朝確認し、結果をチャットに投稿する",
+      "appspec の ValidateService フックで、結果をメールで送る"
+    ],
+    "answer": [
+      0
+    ],
+    "explanation": "CodeDeploy はデプロイやインスタンスの状態の変化をイベントとして送ります。EventBridge のルールで状態（SUCCESS や FAILURE など）を条件にし、SNS や Lambda などのターゲットに送れば自動で通知できます。",
+    "references": [
+      "https://docs.aws.amazon.com/codedeploy/latest/userguide/monitoring-cloudwatch-events.html"
+    ]
+  },
+  {
+    "id": "cloudwatch-009",
+    "domain": "troubleshooting",
+    "services": [
+      "CloudWatch"
+    ],
+    "type": "single",
+    "difficulty": 2,
+    "question": "利用者が少ない夜間に、ログインからカート追加までの一連の画面操作が壊れても、朝まで誰も気づかなかった。利用者がいなくても、外部から定期的に操作を試して異常を検知したい。何を使うか。",
+    "choices": [
+      "CloudWatch Synthetics のカナリア",
+      "CloudWatch Logs のメトリクスフィルター",
+      "X-Ray のサンプリングルール",
+      "CloudTrail のデータイベント"
+    ],
+    "answer": [
+      0
+    ],
+    "explanation": "CloudWatch Synthetics のカナリアは、スケジュールに従ってスクリプトを実行し、API やブラウザでの操作を外から試して、可用性やレイテンシーを監視します。実際の利用者のアクセスがなくても問題を検知できます。",
+    "references": [
+      "https://docs.aws.amazon.com/AmazonCloudWatch/latest/monitoring/CloudWatch_Synthetics_Canaries.html"
+    ]
+  },
+  {
+    "id": "cloudtrail-001",
+    "domain": "troubleshooting",
+    "services": [
+      "CloudTrail",
+      "S3"
+    ],
+    "type": "single",
+    "difficulty": 2,
+    "question": "セキュリティ調査で、ある S3 オブジェクトを誰がいつダウンロードしたか調べたい。CloudTrail のイベント履歴にはバケットの作成などは記録されているが、GetObject が見当たらない。理由として正しいものはどれか。",
+    "choices": [
+      "GetObject はデータイベントで、証跡で明示的に有効にしないと記録されない",
+      "GetObject は CloudTrail では一切記録できず、S3 側で記録するしかない",
+      "CloudTrail のイベント履歴は 1 日分しか保持されず、すでに消えている",
+      "S3 のバージョニングが無効なため、オブジェクトの操作が記録されない"
+    ],
+    "answer": [
+      0
+    ],
+    "explanation": "CloudTrail は管理イベント（リソースの作成や設定変更など）をデフォルトで記録し、イベント履歴で過去 90 日分を確認できます。S3 のオブジェクト操作や Lambda の呼び出しなどのデータイベントは、証跡やイベントデータストアで明示的に有効にした場合だけ記録され、イベント履歴には表示されません（証跡の出力先の S3 や CloudWatch Logs、CloudTrail Lake で確認します）。データイベントには追加料金がかかります。",
+    "references": [
+      "https://docs.aws.amazon.com/awscloudtrail/latest/userguide/logging-data-events-with-cloudtrail.html",
+      "https://docs.aws.amazon.com/awscloudtrail/latest/userguide/view-cloudtrail-events.html"
+    ]
+  },
+  {
+    "id": "xray-001",
+    "domain": "troubleshooting",
+    "services": [
+      "X-Ray"
+    ],
+    "type": "single",
+    "difficulty": 2,
+    "question": "X-Ray で「customerTier が premium のリクエストだけ」をフィルター式で検索したい。セグメントに customerTier をどう記録すればよいか。",
+    "choices": [
+      "メタデータ（metadata）として記録する",
+      "注釈（annotation）として記録する",
+      "サブセグメント名に含める",
+      "CloudWatch Logs に出力する"
+    ],
+    "answer": [
+      1
+    ],
+    "explanation": "注釈はインデックスが作られるキーと値のペアで、フィルター式で検索できます。メタデータはどんな型の値でも持てますが、インデックスが作られないため検索には使えません。",
+    "references": [
+      "https://docs.aws.amazon.com/xray/latest/devguide/xray-concepts.html"
+    ]
+  },
+  {
+    "id": "xray-002",
+    "domain": "troubleshooting",
+    "services": [
+      "X-Ray",
+      "Lambda"
+    ],
+    "type": "single",
+    "difficulty": 2,
+    "question": "Lambda 関数で X-Ray のアクティブトレースを有効にしたが、トレースが X-Ray のコンソールに表示されない。最も可能性の高い原因はどれか。",
+    "choices": [
+      "実行ロールに X-Ray へトレースを送る権限がない",
+      "関数のメモリが少なすぎて、トレースデータを作る余裕がない",
+      "関数が VPC に接続されておらず、X-Ray のエンドポイントに届かない",
+      "関数に予約済み同時実行数がなく、トレースが間引かれている"
+    ],
+    "answer": [
+      0
+    ],
+    "explanation": "アクティブトレースでは、Lambda が関数の実行ロールの権限でトレースデータを X-Ray に送ります。AWSXRayDaemonWriteAccess 管理ポリシーなどで、送信の権限を実行ロールに与える必要があります。",
+    "references": [
+      "https://docs.aws.amazon.com/lambda/latest/dg/services-xray.html"
+    ]
+  },
+  {
+    "id": "xray-003",
+    "domain": "troubleshooting",
+    "services": [
+      "X-Ray"
+    ],
+    "type": "single",
+    "difficulty": 2,
+    "question": "秒間数千リクエストの API ですべてのリクエストをトレースしており、X-Ray の料金が高い。全体の傾向は把握しつつ、決済 API だけは多めに記録したい。どうすればよいか。",
+    "choices": [
+      "サンプリングルールで全体の記録率を下げ、決済 API だけ記録率を高くする",
+      "X-Ray を無効にして、CloudWatch Logs のログだけで傾向を把握する",
+      "すべてのセグメントにメタデータを追加し、重要なトレースを区別する",
+      "トレースの保持期間を短くし、保存にかかる料金を下げる"
+    ],
+    "answer": [
+      0
+    ],
+    "explanation": "サンプリングルールで、サービス名・URL パス・HTTP メソッドなどの条件ごとに、毎秒の固定件数（リザーバー）とその後の記録率を設定できます。重要な処理は多めに、それ以外は少なめに記録して、コストと可視性のバランスを取れます。",
+    "references": [
+      "https://docs.aws.amazon.com/xray/latest/devguide/xray-console-sampling.html"
+    ]
+  },
+  {
+    "id": "xray-004",
+    "domain": "troubleshooting",
+    "services": [
+      "X-Ray"
+    ],
+    "type": "single",
+    "difficulty": 1,
+    "question": "API Gateway・Lambda・DynamoDB・外部 API を経由する処理で、どこでエラーや遅延が起きているのかを、サービス間のつながりとともに一目で把握したい。X-Ray のどの機能を使うか。",
+    "choices": [
+      "トレースマップ",
+      "サンプリングルールの一覧",
+      "トレースの暗号化設定",
+      "グループのフィルター式"
+    ],
+    "answer": [
+      0
+    ],
+    "explanation": "X-Ray のトレースマップは、トレースデータからサービスとその依存関係をグラフで表示し、各ノードのレイテンシーやエラーの割合を色などで示します。問題のあるノードから、個々のトレースに掘り下げられます。",
+    "references": [
+      "https://docs.aws.amazon.com/xray/latest/devguide/xray-console-servicemap.html"
+    ]
+  }
+]

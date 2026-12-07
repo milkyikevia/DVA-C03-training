@@ -1,0 +1,389 @@
+[
+  {
+    "id": "iam-001",
+    "domain": "security",
+    "services": [
+      "IAM",
+      "EC2"
+    ],
+    "type": "single",
+    "difficulty": 1,
+    "question": "EC2 インスタンス上のアプリが S3 のバケットを読む。現在は IAM ユーザーのアクセスキーを設定ファイルに書いている。最も安全な方法に変えるにはどうするか。",
+    "choices": [
+      "必要な権限だけの IAM ロールを、インスタンスプロファイルでアタッチする",
+      "アクセスキーを環境変数に移し、設定ファイルから取り除く",
+      "アクセスキーを AMI に焼き込み、インスタンスの起動時に読み込ませる",
+      "アクセスキーを 90 日ごとに手動でローテーションし、漏えいの影響を小さくする"
+    ],
+    "answer": [
+      0
+    ],
+    "explanation": "インスタンスプロファイル経由の IAM ロールなら、SDK がインスタンスメタデータから一時的な認証情報を自動で取得し、期限前に更新します。長期的なアクセスキーをインスタンスに置く必要がなくなります。",
+    "references": [
+      "https://docs.aws.amazon.com/IAM/latest/UserGuide/id_roles_use_switch-role-ec2.html"
+    ]
+  },
+  {
+    "id": "iam-002",
+    "domain": "security",
+    "services": [
+      "IAM"
+    ],
+    "type": "single",
+    "difficulty": 2,
+    "question": "IAM ユーザーに AmazonS3FullAccess がアタッチされている。同じユーザーが所属するグループのポリシーには、bucket-secret への s3:GetObject を Deny する記述がある。このユーザーが bucket-secret のオブジェクトを取得しようとした結果はどうなるか。",
+    "choices": [
+      "拒否される（明示的な Deny は Allow より優先される）",
+      "許可される（ユーザーに直接アタッチしたポリシーが優先される）",
+      "許可される（AWS 管理ポリシーがカスタマー管理ポリシーより優先される）",
+      "最後にアタッチされたポリシーが適用される"
+    ],
+    "answer": [
+      0
+    ],
+    "explanation": "IAM のポリシー評価では、該当する明示的な Deny が 1 つでもあれば、ほかにどれだけ Allow があっても拒否されます。Deny も Allow もない場合は暗黙的に拒否されます。",
+    "references": [
+      "https://docs.aws.amazon.com/IAM/latest/UserGuide/reference_policies_evaluation-logic.html"
+    ]
+  },
+  {
+    "id": "iam-003",
+    "domain": "security",
+    "services": [
+      "IAM"
+    ],
+    "type": "single",
+    "difficulty": 3,
+    "question": "開発者に、自分の Lambda 関数用の IAM ロールを作る権限を与えたい。ただし、開発者がそのロールに管理者権限などを付けて、自分の権限以上のことをさせるのは防ぎたい。最も適した仕組みはどれか。",
+    "choices": [
+      "ロールの作成時に、権限の境界の設定を条件として必須にする",
+      "開発者を IAM グループにまとめ、グループのポリシーで権限を管理する",
+      "開発者に MFA を必須にし、ロールの作成を本人の操作に限定する",
+      "作成されたロールを週 1 回確認し、強すぎる権限を手動で外す"
+    ],
+    "answer": [
+      0
+    ],
+    "explanation": "権限の境界は、ユーザーやロールが持てる権限の上限を決めます。実際の権限は、アイデンティティベースのポリシーと境界の両方で許可されたものだけになります。iam:PermissionsBoundary 条件キーで、境界の設定を作成の条件にできます。",
+    "references": [
+      "https://docs.aws.amazon.com/IAM/latest/UserGuide/access_policies_boundaries.html"
+    ]
+  },
+  {
+    "id": "iam-004",
+    "domain": "security",
+    "services": [
+      "IAM",
+      "STS"
+    ],
+    "type": "single",
+    "difficulty": 3,
+    "question": "外部の監視 SaaS に、自社アカウントの IAM ロールを引き受けて CloudWatch のメトリクスを読ませる。SaaS の他の顧客が自社のロール ARN を指定して悪用する「混乱した代理」問題を防ぐには、何をするべきか。",
+    "choices": [
+      "ロールの信頼ポリシーで、SaaS が自社用に発行した外部 ID を条件にする",
+      "ロールの権限ポリシーを読み取り専用にし、悪用されても被害を小さくする",
+      "ロールの最大セッション時間を 1 時間にし、引き受けられる時間を短くする",
+      "SaaS 用に IAM ユーザーを作り、ロールの代わりにアクセスキーを渡す"
+    ],
+    "answer": [
+      0
+    ],
+    "explanation": "外部 ID を信頼ポリシーの条件にすると、AssumeRole の呼び出しで正しい外部 ID を指定した場合だけロールを引き受けられます。SaaS は顧客ごとに一意の外部 ID を使うため、他の顧客がロール ARN を知っていても悪用できません。",
+    "references": [
+      "https://docs.aws.amazon.com/IAM/latest/UserGuide/id_roles_create_for-user_externalid.html"
+    ]
+  },
+  {
+    "id": "iam-005",
+    "domain": "security",
+    "services": [
+      "IAM",
+      "STS"
+    ],
+    "type": "multi",
+    "difficulty": 2,
+    "question": "アカウント A の Lambda 関数から、アカウント B の DynamoDB テーブルを読みたい。アカウント B に読み取り用のロールを作る。必要な設定を 2 つ選べ。",
+    "choices": [
+      "B のロールの信頼ポリシーで、A の Lambda 実行ロールを許可する",
+      "A の Lambda 実行ロールに、B のロールへの sts:AssumeRole を許可する",
+      "B のテーブルにリソースベースポリシーを付け、全員の読み取りを許可する",
+      "A の Lambda 関数の環境変数に、B の IAM ユーザーのアクセスキーを設定する",
+      "両方のアカウントを同じ VPC に入れ、VPC ピアリングでテーブルにアクセスする"
+    ],
+    "answer": [
+      0,
+      1
+    ],
+    "explanation": "クロスアカウントのロール引き受けには、引き受けられる側（B のロールの信頼ポリシー）と引き受ける側（A の実行ロールの sts:AssumeRole 許可）の両方が必要です。関数は AssumeRole で得た一時的な認証情報で、B のテーブルにアクセスします。",
+    "references": [
+      "https://docs.aws.amazon.com/IAM/latest/UserGuide/id_roles_common-scenarios_aws-accounts.html"
+    ]
+  },
+  {
+    "id": "iam-006",
+    "domain": "security",
+    "services": [
+      "IAM",
+      "STS"
+    ],
+    "type": "single",
+    "difficulty": 2,
+    "question": "本番環境のリソースを削除する API は、MFA で認証したセッションからだけ実行させたい。IAM ポリシーの条件として使うものはどれか。",
+    "choices": [
+      "aws:MultiFactorAuthPresent が true",
+      "aws:SecureTransport が true（HTTPS 通信）",
+      "aws:SourceVpc が本番 VPC の ID",
+      "aws:RequestedRegion が本番リージョン"
+    ],
+    "answer": [
+      0
+    ],
+    "explanation": "aws:MultiFactorAuthPresent は、MFA で認証された一時的な認証情報でリクエストされた場合に true になります。CLI から使う場合は、MFA コードを付けて sts get-session-token などで一時的な認証情報を取得します。",
+    "references": [
+      "https://docs.aws.amazon.com/IAM/latest/UserGuide/id_credentials_mfa_configure-api-require.html"
+    ]
+  },
+  {
+    "id": "iam-007",
+    "domain": "security",
+    "services": [
+      "Lambda",
+      "S3",
+      "IAM"
+    ],
+    "type": "single",
+    "difficulty": 2,
+    "question": "S3 バケットのイベント通知で Lambda 関数を呼び出すよう設定したい。S3 が関数を呼び出せるようにするには、何が必要か。",
+    "choices": [
+      "関数のリソースベースポリシーで、S3 に lambda:InvokeFunction を許可する",
+      "関数の実行ロールに s3:GetObject を許可し、S3 から呼び出せるようにする",
+      "S3 バケットのバケットポリシーで、Lambda 関数の呼び出しを許可する",
+      "S3 用の IAM ユーザーを作り、そのアクセスキーをバケットの通知設定に登録する"
+    ],
+    "answer": [
+      0
+    ],
+    "explanation": "他の AWS サービスに関数を呼び出させるには、関数のリソースベースポリシーで、そのサービスに lambda:InvokeFunction を許可します。SourceArn や SourceAccount を条件にして、特定のバケットからの呼び出しだけに絞ります。実行ロールは関数が他のサービスを呼ぶときの権限です。",
+    "references": [
+      "https://docs.aws.amazon.com/lambda/latest/dg/access-control-resource-based.html"
+    ]
+  },
+  {
+    "id": "iam-008",
+    "domain": "security",
+    "services": [
+      "IAM",
+      "CLI"
+    ],
+    "type": "single",
+    "difficulty": 1,
+    "question": "開発者が手元のパソコンで AWS CLI を使う。組織では IAM Identity Center を使っている。長期的なアクセスキーを配らずに CLI を使わせるには、どうすればよいか。",
+    "choices": [
+      "IAM Identity Center のプロファイルを設定し、aws sso login を使う",
+      "開発者ごとに IAM ユーザーを作り、アクセスキーを配って定期的に更新させる",
+      "共有の IAM ユーザーのアクセスキーを、チームのパスワード管理ツールで配る",
+      "ルートユーザーで MFA を有効にし、その認証情報で CLI を使わせる"
+    ],
+    "answer": [
+      0
+    ],
+    "explanation": "IAM Identity Center と連携した CLI のプロファイルでは、ブラウザでサインインすると短期間の認証情報が自動で取得・更新されます。長期的なアクセスキーを手元に置く必要がなく、漏えいのリスクを減らせます。",
+    "references": [
+      "https://docs.aws.amazon.com/cli/latest/userguide/cli-configure-sso.html"
+    ]
+  },
+  {
+    "id": "iam-009",
+    "domain": "security",
+    "services": [
+      "SDK",
+      "IAM"
+    ],
+    "type": "single",
+    "difficulty": 2,
+    "question": "開発者のパソコンで、~/.aws/credentials の default プロファイルには開発用アカウントの認証情報がある。ところが SDK のアプリを実行すると、なぜか本番アカウントにアクセスしてしまう。最も可能性の高い原因はどれか。",
+    "choices": [
+      "環境変数の本番の認証情報が、共有認証情報ファイルより優先されている",
+      "SDK はデフォルトで、アカウント内の本番環境の認証情報を優先して使う",
+      "~/.aws/config のリージョン設定が間違っており、本番リージョンに接続している",
+      "共有認証情報ファイルは SDK では読み込まれず、CLI でしか使われない"
+    ],
+    "answer": [
+      0
+    ],
+    "explanation": "AWS SDK は決まった順序で認証情報を探します。コードで明示した値の次に、環境変数が共有認証情報ファイルより優先されます。意図しない認証情報が使われるときは、環境変数や AWS_PROFILE の設定を確認します。",
+    "references": [
+      "https://docs.aws.amazon.com/sdkref/latest/guide/standardized-credentials.html"
+    ]
+  },
+  {
+    "id": "sts-001",
+    "domain": "security",
+    "services": [
+      "IAM",
+      "STS"
+    ],
+    "type": "single",
+    "difficulty": 2,
+    "question": "GitHub Actions から AWS にデプロイしている。現在は IAM ユーザーのアクセスキーを GitHub のシークレットに保存しているが、長期的な認証情報をなくしたい。最も適した方法はどれか。",
+    "choices": [
+      "GitHub を OIDC プロバイダーとして登録し、ロールを引き受けさせる",
+      "アクセスキーを毎週手動でローテーションし、漏えいの影響を小さくする",
+      "アクセスキーを GitHub のシークレットから環境変数に移して使う",
+      "アクセスキーを暗号化してリポジトリに置き、ワークフローで復号して使う"
+    ],
+    "answer": [
+      0
+    ],
+    "explanation": "OIDC フェデレーションを使うと、ワークフローが発行する ID トークンと引き換えに、IAM ロールの一時的な認証情報を取得できます。ロールの信頼ポリシーで、リポジトリやブランチを条件に絞れます。長期的なアクセスキーを保管する必要がなくなります。ワークフローは AssumeRoleWithWebIdentity でロールを引き受けます。",
+    "references": [
+      "https://docs.aws.amazon.com/IAM/latest/UserGuide/id_roles_providers_create_oidc.html"
+    ]
+  },
+  {
+    "id": "cognito-001",
+    "domain": "security",
+    "services": [
+      "Cognito",
+      "S3",
+      "IAM"
+    ],
+    "type": "single",
+    "difficulty": 2,
+    "question": "モバイルアプリのサインイン済みユーザーに、自分用の S3 プレフィックスへ直接アップロードさせたい。アプリにアクセスキーは埋め込みたくない。どの仕組みを使うべきか。",
+    "choices": [
+      "IAM ユーザーをユーザーごとに作り、アクセスキーをアプリに配布する",
+      "Cognito ID プール（フェデレーティッドアイデンティティ）で一時的な AWS 認証情報を発行する",
+      "Cognito ユーザープールの ID トークンを S3 の Authorization ヘッダーに付ける",
+      "S3 バケットをパブリック書き込み可能にする"
+    ],
+    "answer": [
+      1
+    ],
+    "explanation": "ID プールは、ユーザープールなどの認証結果を IAM ロールの一時的な認証情報に交換します。ユーザープールのトークンだけでは S3 の API を直接呼べません。ポリシー変数 ${cognito-identity.amazonaws.com:sub} を使うと、ユーザーごとのプレフィックスに制限できます。",
+    "references": [
+      "https://docs.aws.amazon.com/cognito/latest/developerguide/cognito-identity.html"
+    ]
+  },
+  {
+    "id": "cognito-002",
+    "domain": "security",
+    "services": [
+      "Cognito",
+      "Lambda"
+    ],
+    "type": "single",
+    "difficulty": 2,
+    "question": "Cognito ユーザープールで、社内ドメインのメールアドレス以外ではサインアップできないようにしたい。どうすればよいか。",
+    "choices": [
+      "Pre sign-up の Lambda トリガーでドメインを確認し、対象外は拒否する",
+      "ID プールの認証済みロールの権限を絞り、社外のユーザーを使えなくする",
+      "API Gateway のリソースポリシーで、社内の送信元 IP だけを許可する",
+      "ユーザープールのパスワードポリシーを厳しくし、社外の登録を難しくする"
+    ],
+    "answer": [
+      0
+    ],
+    "explanation": "ユーザープールの Lambda トリガーを使うと、サインアップ前、認証前後、トークン生成前などのタイミングに独自の処理を入れられます。サインアップ前トリガーでエラーを返すと、登録は拒否されます。",
+    "references": [
+      "https://docs.aws.amazon.com/cognito/latest/developerguide/cognito-user-pools-working-with-lambda-triggers.html"
+    ]
+  },
+  {
+    "id": "cognito-003",
+    "domain": "security",
+    "services": [
+      "Cognito",
+      "API Gateway"
+    ],
+    "type": "single",
+    "difficulty": 1,
+    "question": "Cognito ユーザープールでサインインしたユーザーだけに REST API を使わせたい。トークンの検証コードは書きたくない。最も簡単な方法はどれか。",
+    "choices": [
+      "API に Cognito ユーザープールオーソライザーを設定し、トークンを検証させる",
+      "Lambda 関数でトークンの署名を自前で検証し、無効なら 401 を返す",
+      "API キーを必須にし、サインインしたユーザーにだけ API キーを配る",
+      "IAM 認証を有効にし、ユーザーごとに IAM ユーザーを作ってキーを配る"
+    ],
+    "answer": [
+      0
+    ],
+    "explanation": "Cognito ユーザープールオーソライザーを使うと、API Gateway がトークンを検証し、無効なら 401 を返します。必要に応じて OAuth スコープでメソッドごとのアクセスも制御できます。クライアントは Authorization ヘッダーにトークンを付けて呼び出します。",
+    "references": [
+      "https://docs.aws.amazon.com/apigateway/latest/developerguide/apigateway-integrate-with-cognito.html"
+    ]
+  },
+  {
+    "id": "cognito-004",
+    "domain": "security",
+    "services": [
+      "Cognito",
+      "IAM"
+    ],
+    "type": "single",
+    "difficulty": 2,
+    "question": "Cognito ユーザープールの管理者ユーザーだけに、S3 の管理用フォルダーへの書き込みを許可したい。ID プールで AWS の認証情報を発行している。最も適した方法はどれか。",
+    "choices": [
+      "admins グループに IAM ロールを割り当て、ID プールでトークンのロールを使う",
+      "全員に同じ認証済みロールを使わせ、アプリの画面で管理者以外には書き込みボタンを隠す",
+      "管理者ごとに IAM ユーザーを作り、アクセスキーをアプリに設定させる",
+      "ユーザープールのパスワードポリシーを、管理者だけ強くして区別する"
+    ],
+    "answer": [
+      0
+    ],
+    "explanation": "ユーザープールのグループには IAM ロールを割り当てられ、そのロールはトークンに含まれます。ID プールでトークンからロールを選ぶ設定にすると、グループごとに異なる権限の一時的な認証情報を発行できます。画面でボタンを隠すだけでは、権限の制御になりません。",
+    "references": [
+      "https://docs.aws.amazon.com/cognito/latest/developerguide/cognito-user-pools-user-groups.html"
+    ]
+  },
+  {
+    "id": "cognito-005",
+    "domain": "security",
+    "services": [
+      "Cognito"
+    ],
+    "type": "multi",
+    "difficulty": 3,
+    "question": "コンテナで動く自前の API で、Cognito ユーザープールが発行したアクセストークン（JWT）を検証する。検証として必要なものを 2 つ選べ。",
+    "choices": [
+      "ユーザープールの JWKS の公開鍵で署名を検証する",
+      "iss（発行者）・token_use・有効期限（exp）などのクレームを確認する",
+      "トークンを Base64 デコードできれば有効とみなす",
+      "トークンに含まれるメールアドレスがあれば有効とみなす",
+      "トークンを DynamoDB に保存しておく"
+    ],
+    "answer": [
+      0,
+      1
+    ],
+    "explanation": "JWT は、ユーザープールの JWKS から取得した公開鍵で署名を検証し、改ざんがないことを確かめます。さらに発行者・トークンの種類（access か id か）・有効期限・クライアント ID などのクレームを確認します。デコードできるだけでは誰でも偽造できます。",
+    "references": [
+      "https://docs.aws.amazon.com/cognito/latest/developerguide/amazon-cognito-user-pools-using-tokens-verifying-a-jwt.html"
+    ]
+  },
+  {
+    "id": "waf-001",
+    "domain": "security",
+    "services": [
+      "WAF",
+      "API Gateway"
+    ],
+    "type": "single",
+    "difficulty": 2,
+    "question": "公開している REST API のログインエンドポイントに、特定の IP アドレスから短時間に大量のリクエストが来ている。一定時間内のリクエスト数が多すぎる IP アドレスを自動でブロックしたい。どうするか。",
+    "choices": [
+      "API に AWS WAF のウェブ ACL を関連付け、レートベースのルールを設定する",
+      "API キーを必須にし、キーのない大量のリクエストを拒否する",
+      "Lambda 関数の予約済み同時実行数を減らし、処理できる量を制限する",
+      "ステージキャッシュを有効にし、同じリクエストへの応答を使い回す"
+    ],
+    "answer": [
+      0
+    ],
+    "explanation": "AWS WAF のレートベースのルールは、IP アドレスなどの単位でリクエスト数を数え、しきい値を超えた送信元をブロックします。WAF は API Gateway の REST API、CloudFront、ALB などに関連付けられます。",
+    "references": [
+      "https://docs.aws.amazon.com/waf/latest/developerguide/waf-rule-statement-type-rate-based.html"
+    ]
+  }
+]

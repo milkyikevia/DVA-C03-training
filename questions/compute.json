@@ -1,0 +1,595 @@
+[
+  {
+    "id": "lambda-001",
+    "domain": "troubleshooting",
+    "services": [
+      "Lambda",
+      "RDS"
+    ],
+    "type": "single",
+    "difficulty": 1,
+    "question": "Lambda 関数が呼び出されるたびにデータベース接続を作っており、レイテンシーが高い。コードの変更で改善するには、どうすればよいか。",
+    "choices": [
+      "DB 接続をハンドラーの外で作成し、同じ実行環境で再利用される間は使い回す",
+      "関数のタイムアウトを延ばし、接続処理が終わるまで十分に待てるようにする",
+      "ハンドラーの最後で毎回接続を閉じ、次の呼び出しで新しく作り直す",
+      "関数を非同期呼び出しに変え、接続の確立を呼び出し元から見えなくする"
+    ],
+    "answer": [
+      0
+    ],
+    "explanation": "ハンドラーの外で初期化したオブジェクトは、同じ実行環境が再利用されるあいだ保持されます。データベース接続や SDK クライアントは初期化コードで作り、呼び出しごとの準備を減らすのがベストプラクティスです。",
+    "references": [
+      "https://docs.aws.amazon.com/lambda/latest/dg/best-practices.html"
+    ]
+  },
+  {
+    "id": "lambda-002",
+    "domain": "development",
+    "services": [
+      "Lambda",
+      "SQS",
+      "SNS"
+    ],
+    "type": "multi",
+    "difficulty": 2,
+    "question": "S3 のイベント通知から非同期で呼び出される Lambda 関数が、リトライ後も失敗したイベントを失わずに後から調べたい。設定として正しいものを 2 つ選べ。",
+    "choices": [
+      "失敗時の送信先（on-failure）に SQS キューを設定する",
+      "SNS トピックか SQS キューをデッドレターキューに設定する",
+      "予約済み同時実行数を 0 にして、失敗したイベントを保留させる",
+      "関数のメモリを増やし、失敗したイベントを関数内に保持する",
+      "S3 のバージョニングを有効にし、イベントを再送できるようにする"
+    ],
+    "answer": [
+      0,
+      1
+    ],
+    "explanation": "非同期呼び出しでリトライし尽くしたイベントは、失敗時の送信先（SQS / SNS / Lambda / EventBridge / S3）か DLQ（SQS / SNS）に送れます。送信先はエラー内容などの詳細も含むため、新しく作るなら送信先がおすすめです。予約済み同時実行数を 0 にすると関数が実行されなくなります。",
+    "references": [
+      "https://docs.aws.amazon.com/lambda/latest/dg/invocation-async.html"
+    ]
+  },
+  {
+    "id": "lambda-003",
+    "domain": "troubleshooting",
+    "services": [
+      "Lambda"
+    ],
+    "type": "single",
+    "difficulty": 2,
+    "question": "Python の Lambda 関数を使う予約 API で、毎朝 9 時の利用開始直後だけ応答が数秒遅くなる。ログを見ると、その時間帯は Init 処理の時間が記録されている呼び出しが多い。コードを変えずに改善するには何を設定するべきか。",
+    "choices": [
+      "関数のエイリアスにプロビジョニングされた同時実行を設定し、朝の時間帯に合わせて増やす",
+      "関数に予約済み同時実行数を設定し、実行環境の枠を確保する",
+      "関数のタイムアウトを延ばし、初期化に失敗しないようにする",
+      "関数をコンテナイメージにして、起動時の読み込みを速くする"
+    ],
+    "answer": [
+      0
+    ],
+    "explanation": "Init が記録されているのはコールドスタートが起きているためです。プロビジョニングされた同時実行は、指定した数の実行環境を初期化済みの状態で待機させます。バージョンかエイリアスに対して設定し、Application Auto Scaling で時間帯に合わせて増減もできます。予約済み同時実行数は上限と確保の設定で、ウォームスタートは保証しません。",
+    "references": [
+      "https://docs.aws.amazon.com/lambda/latest/dg/provisioned-concurrency.html"
+    ]
+  },
+  {
+    "id": "lambda-004",
+    "domain": "troubleshooting",
+    "services": [
+      "Lambda"
+    ],
+    "type": "single",
+    "difficulty": 2,
+    "question": "大量のファイルを処理するバッチ用の Lambda 関数が実行されると、同じアカウントの決済用 Lambda 関数がスロットリングされる。決済用の関数が常に動けるようにしたい。最も適切な対策はどれか。",
+    "choices": [
+      "バッチ用の関数のメモリを最大にして、処理を早く終わらせる",
+      "バッチ用の関数の予約済み同時実行数で上限を設け、決済用にも枠を確保する",
+      "決済用の関数のタイムアウトを延ばし、スロットリングが解けるまで呼び出しを待たせる",
+      "バッチ用の関数を公開バージョンで呼び出し、$LATEST と実行枠を分ける"
+    ],
+    "answer": [
+      1
+    ],
+    "explanation": "アカウントの同時実行数はリージョン内の全関数で共有されます。予約済み同時実行数は、その関数に枠を確保すると同時に、その数を上限にします。バッチ側を上限で抑え、決済側に枠を確保すれば、互いに影響しません。予約済み同時実行数そのものに追加料金はかかりません。",
+    "references": [
+      "https://docs.aws.amazon.com/lambda/latest/dg/configuration-concurrency.html"
+    ]
+  },
+  {
+    "id": "lambda-005",
+    "domain": "development",
+    "services": [
+      "Lambda",
+      "VPC"
+    ],
+    "type": "single",
+    "difficulty": 2,
+    "question": "プライベートサブネットの RDS にアクセスするため Lambda 関数を VPC に接続した。その後、関数から外部の決済 API への HTTPS 呼び出しがタイムアウトするようになった。対処として正しいものはどれか。",
+    "choices": [
+      "関数をパブリックサブネットに移し、割り当てられるパブリック IP アドレスで外に出る",
+      "関数をプライベートサブネットに置き、NAT ゲートウェイ経由のルートを設定する",
+      "関数の実行ロールに、インターネットへ出るための IAM 権限を追加する",
+      "関数のタイムアウトを延ばし、外部 API の応答を待てるようにする"
+    ],
+    "answer": [
+      1
+    ],
+    "explanation": "VPC に接続した Lambda 関数は、パブリックサブネットに置いてもパブリック IP アドレスを持ちません。インターネットに出るには、プライベートサブネットからパブリックサブネットの NAT ゲートウェイへのルートが必要です。AWS のサービスだけに接続するなら VPC エンドポイントも使えます。",
+    "references": [
+      "https://docs.aws.amazon.com/lambda/latest/dg/configuration-vpc.html"
+    ]
+  },
+  {
+    "id": "lambda-006",
+    "domain": "development",
+    "services": [
+      "Lambda",
+      "SQS"
+    ],
+    "type": "single",
+    "difficulty": 2,
+    "question": "SQS キューには多くの種類のメッセージが入るが、ある Lambda 関数は本文の type が 「order_created」 のメッセージだけを処理すればよい。不要な呼び出しを減らすのに最も適した方法はどれか。",
+    "choices": [
+      "関数のコードの先頭で type を確認し、対象外なら何もせずに終了する",
+      "イベントソースマッピングにフィルター条件を設定する",
+      "キューを FIFO キューに変更する",
+      "キューの可視性タイムアウトを短くする"
+    ],
+    "answer": [
+      1
+    ],
+    "explanation": "イベントソースマッピングのフィルター条件を使うと、条件に合うレコードだけで関数が呼び出されます。コード内で捨てる方法では、呼び出しそのものは発生して料金がかかります。なお、SQS ではフィルターに合わなかったメッセージはキューから削除されます。",
+    "references": [
+      "https://docs.aws.amazon.com/lambda/latest/dg/invocation-eventfiltering.html"
+    ]
+  },
+  {
+    "id": "lambda-007",
+    "domain": "deployment",
+    "services": [
+      "Lambda"
+    ],
+    "type": "single",
+    "difficulty": 2,
+    "question": "本番では prod エイリアス経由で Lambda 関数を呼び出している。新しいバージョン 8 を、まず全体の 10% のリクエストだけで試したい。現在 prod はバージョン 7 を指している。どうすればよいか。",
+    "choices": [
+      "prod エイリアスで、バージョン 8 に重み 0.1 を割り当てる",
+      "prod エイリアスを $LATEST に向け、10% だけ新しいコードが動くようにする",
+      "予約済み同時実行数の 10% をバージョン 8 に割り当てる",
+      "バージョン 8 をレイヤーとして公開し、バージョン 7 にアタッチする"
+    ],
+    "answer": [
+      0
+    ],
+    "explanation": "エイリアスは 2 つの公開バージョンに重みを付けてトラフィックを分けられます。問題がなければ prod をバージョン 8 に 100% 向けます。CodeDeploy や SAM の DeploymentPreference を使うと、この切り替えとロールバックを自動化できます。",
+    "references": [
+      "https://docs.aws.amazon.com/lambda/latest/dg/configuring-alias-routing.html"
+    ]
+  },
+  {
+    "id": "lambda-008",
+    "domain": "security",
+    "services": [
+      "Lambda",
+      "IAM"
+    ],
+    "type": "single",
+    "difficulty": 2,
+    "question": "社内の別アカウントのサービスから、Lambda 関数 URL を使って関数を呼び出させたい。インターネット上の誰からでも呼び出せる状態は避けたい。正しい設定はどれか。",
+    "choices": [
+      "認証タイプを NONE のままにし、URL を推測されにくい文字列にして社内だけに伝える",
+      "認証タイプを AWS_IAM にし、呼び出し側に必要な権限を与えて SigV4 署名を付けさせる",
+      "関数を VPC に接続し、関数 URL が VPC 内からの呼び出しだけを受け付けるように設定する",
+      "関数の環境変数に API キーを設定し、関数 URL が自動で照合するようにする"
+    ],
+    "answer": [
+      1
+    ],
+    "explanation": "関数 URL の認証タイプが AWS_IAM の場合、呼び出し側は SigV4 で署名したリクエストを送り、lambda:InvokeFunctionUrl と lambda:InvokeFunction の両方の権限を持つ必要があります（2025 年 10 月以降に作られた関数 URL）。別アカウントから呼び出す場合は、呼び出し側の IAM ポリシーに加えて、関数のリソースベースポリシーでも許可します。NONE は URL を知っていれば誰でも呼び出せます。",
+    "references": [
+      "https://docs.aws.amazon.com/lambda/latest/dg/urls-auth.html"
+    ]
+  },
+  {
+    "id": "lambda-009",
+    "domain": "troubleshooting",
+    "services": [
+      "Lambda"
+    ],
+    "type": "single",
+    "difficulty": 1,
+    "question": "画像のサイズを変更する Lambda 関数（メモリ 512 MB）の処理時間が長い。CloudWatch で見るとメモリ使用量は 200 MB 程度だが、処理は CPU を多く使う。最も効果が期待できる対策はどれか。",
+    "choices": [
+      "メモリを増やす（CPU もメモリに比例して割り当てられる）",
+      "メモリは足りているので、エフェメラルストレージ（/tmp）を増やす",
+      "タイムアウトを延ばす",
+      "予約済み同時実行数を増やす"
+    ],
+    "answer": [
+      0
+    ],
+    "explanation": "Lambda では、CPU などの計算能力が設定したメモリ量に比例して割り当てられます。CPU 負荷の高い処理は、メモリを増やすと速くなり、実行時間が短くなる分コストが変わらない、または下がることもあります。",
+    "references": [
+      "https://docs.aws.amazon.com/lambda/latest/dg/configuration-memory.html"
+    ]
+  },
+  {
+    "id": "lambda-010",
+    "domain": "deployment",
+    "services": [
+      "Lambda"
+    ],
+    "type": "single",
+    "difficulty": 1,
+    "question": "10 個の Lambda 関数（.zip でデプロイ）が、同じ社内共通ライブラリを使っている。ライブラリの更新を各関数のパッケージに毎回含め直す手間を減らしたい。最も適した方法はどれか。",
+    "choices": [
+      "共通ライブラリを Lambda レイヤーとして公開し、各関数にアタッチする",
+      "共通ライブラリを Base64 にして、各関数の環境変数に格納する",
+      "1 つの関数にまとめて、他の関数から同期呼び出しする",
+      "共通ライブラリを S3 に置き、ハンドラーが呼ばれるたびに最新版をダウンロードする"
+    ],
+    "answer": [
+      0
+    ],
+    "explanation": "レイヤーはライブラリやカスタムランタイムなどを .zip アーカイブとして関数間で共有する仕組みです。1 つの関数にアタッチできるレイヤーは最大 5 つです。コンテナイメージでデプロイする関数ではレイヤーを使えないため、イメージに含めます。",
+    "references": [
+      "https://docs.aws.amazon.com/lambda/latest/dg/chapter-layers.html"
+    ]
+  },
+  {
+    "id": "lambda-011",
+    "domain": "development",
+    "services": [
+      "Lambda",
+      "SQS"
+    ],
+    "type": "single",
+    "difficulty": 3,
+    "question": "SQS から 10 件ずつメッセージを受け取る Lambda 関数で、1 件だけ処理に失敗するとバッチ全体がキューに戻り、成功済みの 9 件も再処理されてしまう。スループットを落とさずに、失敗したメッセージだけを再試行させるには、どうすればよいか。",
+    "choices": [
+      "バッチサイズを 1 にして、1 件ずつ別々の関数呼び出しで処理させる",
+      "ReportBatchItemFailures で失敗したメッセージ ID を返す",
+      "関数内で例外を握りつぶして成功で終了し、失敗分はログから手動で再送する",
+      "可視性タイムアウトを 0 秒にし、失敗したメッセージだけがすぐに再配信される状態にする"
+    ],
+    "answer": [
+      1
+    ],
+    "explanation": "部分的なバッチレスポンスを有効にすると、関数が返した itemIdentifier のメッセージだけがキューに戻り、ほかのメッセージは削除されます。バッチサイズ 1 でも解決はしますが、スループットが落ちます。例外を握りつぶすと失敗したメッセージが失われます。",
+    "references": [
+      "https://docs.aws.amazon.com/lambda/latest/dg/services-sqs-errorhandling.html"
+    ]
+  },
+  {
+    "id": "lambda-012",
+    "domain": "development",
+    "services": [
+      "Lambda",
+      "SQS",
+      "DynamoDB"
+    ],
+    "type": "single",
+    "difficulty": 2,
+    "question": "SQS 標準キューから決済リクエストを受け取る Lambda 関数で、まれに同じ注文の決済が二重に実行される。決済処理を何度実行しても結果が 1 回分になるようにしたい。最も適切な対策はどれか。",
+    "choices": [
+      "注文 ID を冪等性キーとして条件付き書き込みで記録し、初回の受信時だけ決済する",
+      "可視性タイムアウトを最大の 12 時間にし、同じメッセージの再配信を防ぐ",
+      "ロングポーリングを有効にし、同じメッセージを重複して受け取らないようにする",
+      "予約済み同時実行数を 1 にし、同じ注文を同時に処理しないようにする"
+    ],
+    "answer": [
+      0
+    ],
+    "explanation": "SQS 標準キューは「少なくとも 1 回」の配信で、同じメッセージが複数回届くことがあります。処理を冪等にするには、一意なキーを条件付き書き込みで記録し、すでに処理済みなら何もしないようにします。同時実行数を 1 にしても重複配信そのものは防げません。",
+    "references": [
+      "https://docs.aws.amazon.com/AWSSimpleQueueService/latest/SQSDeveloperGuide/standard-queues-at-least-once-delivery.html",
+      "https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/Expressions.ConditionExpressions.html"
+    ]
+  },
+  {
+    "id": "lambda-013",
+    "domain": "development",
+    "services": [
+      "Lambda",
+      "SQS"
+    ],
+    "type": "single",
+    "difficulty": 2,
+    "question": "SQS 標準キューに少しずつメッセージが届き、Lambda 関数が 1〜2 件ずつの小さなバッチで頻繁に呼び出されている。数秒の遅れは許容できるので、まとめて処理して呼び出し回数を減らしたい。どの設定を変えるか。",
+    "choices": [
+      "イベントソースマッピングにバッチウィンドウを設定し、バッチサイズを大きくする",
+      "キューの配信遅延を設定し、メッセージがまとまってから届くようにする",
+      "関数の予約済み同時実行数を減らし、1 回の呼び出しにより多くのメッセージを集めさせる",
+      "可視性タイムアウトを短くし、受信できるメッセージの件数を増やす"
+    ],
+    "answer": [
+      0
+    ],
+    "explanation": "バッチウィンドウを設定すると、バッチサイズに達するか、ウィンドウの時間が過ぎるまでレコードを集めてから関数を呼び出します。呼び出し回数が減り、まとめて処理できます。なお、FIFO キューではバッチウィンドウを使えません。",
+    "references": [
+      "https://docs.aws.amazon.com/lambda/latest/dg/services-sqs-parameters.html"
+    ]
+  },
+  {
+    "id": "lambda-014",
+    "domain": "deployment",
+    "services": [
+      "Lambda",
+      "ECR"
+    ],
+    "type": "single",
+    "difficulty": 2,
+    "question": "機械学習のライブラリを使う Lambda 関数で、依存関係を含めると数 GB になり、.zip 形式のデプロイパッケージの上限を超える。どうデプロイすればよいか。",
+    "choices": [
+      "コンテナイメージにして ECR にプッシュし、イメージから関数を作る",
+      "ライブラリを複数のレイヤーに分け、上限を超えないように各関数にアタッチする",
+      "エフェメラルストレージを増やし、起動時に S3 からライブラリをダウンロードする",
+      "関数のメモリを最大にし、デプロイパッケージの上限も引き上げる"
+    ],
+    "answer": [
+      0
+    ],
+    "explanation": "Lambda はコンテナイメージでのデプロイに対応しており、すべてのレイヤーを含めて最大 10 GB（非圧縮）のイメージを使えます。レイヤーを使っても .zip 形式の展開後サイズの上限は変わりません。起動のたびに S3 からダウンロードする方法は、コールドスタートが大きく遅くなります。メモリの設定はパッケージサイズの上限に関係しません。",
+    "references": [
+      "https://docs.aws.amazon.com/lambda/latest/dg/images-create.html"
+    ]
+  },
+  {
+    "id": "lambda-015",
+    "domain": "deployment",
+    "services": [
+      "Lambda"
+    ],
+    "type": "single",
+    "difficulty": 1,
+    "question": "Lambda コンソールで作ったテストイベントを、同じアカウントで作業する他の開発者も使えるようにしたい。どうすればよいか。",
+    "choices": [
+      "テストイベントを共有可能（shareable）として保存し、同じアカウントの人が使えるようにする",
+      "テストイベントの JSON を関数の環境変数に入れ、全員が読めるようにする",
+      "テストイベントを関数のレイヤーに含めて、全員がコンソールで選べるようにする",
+      "テストイベントは作成者にしか見えないため、各自が毎回手で作り直す"
+    ],
+    "answer": [
+      0
+    ],
+    "explanation": "Lambda コンソールのテストイベントは、プライベート（作成者のみ）か共有可能かを選べます。共有可能なテストイベントは、同じアカウントの、権限を持つ他のユーザーも使えます。ローカルでは sam local generate-event でサンプルイベントを作ることもできます。",
+    "references": [
+      "https://docs.aws.amazon.com/lambda/latest/dg/testing-functions.html"
+    ]
+  },
+  {
+    "id": "lambda-016",
+    "domain": "troubleshooting",
+    "services": [
+      "Lambda"
+    ],
+    "type": "single",
+    "difficulty": 1,
+    "question": "新しく作った Lambda 関数が外部 API を呼ぶと、ログに「Task timed out after 3.00 seconds」と出て失敗する。外部 API は通常 5 秒ほどで応答する。原因と対処として正しいものはどれか。",
+    "choices": [
+      "関数のタイムアウトがデフォルトの 3 秒のままなので、処理に見合う値に延ばす",
+      "メモリが不足しているので 10 GB にする",
+      "同時実行数の上限に達しているので上限緩和を申請する",
+      "実行ロールの権限が足りないので AdministratorAccess を付ける"
+    ],
+    "answer": [
+      0
+    ],
+    "explanation": "Lambda 関数のタイムアウトのデフォルトは 3 秒で、最大 900 秒（15 分）まで設定できます。外部 API の待ち時間を考えて適切な値にします。あわせて、外部呼び出し側にもタイムアウトを設定し、関数全体が長く止まらないようにします。",
+    "references": [
+      "https://docs.aws.amazon.com/lambda/latest/dg/configuration-timeout.html",
+      "https://docs.aws.amazon.com/lambda/latest/dg/troubleshooting-invocation.html"
+    ]
+  },
+  {
+    "id": "lambda-017",
+    "domain": "troubleshooting",
+    "services": [
+      "Lambda",
+      "RDS"
+    ],
+    "type": "single",
+    "difficulty": 2,
+    "question": "アクセスが急増すると Lambda 関数の同時実行数が増え、RDS for MySQL で「Too many connections」エラーが出る。データベースへの接続数を抑えるのに最も適したものはどれか。",
+    "choices": [
+      "RDS Proxy を使い、関数からの接続をプールして少ない接続数で共有させる",
+      "Lambda 関数のタイムアウトを延ばし、接続が空くまで待たせる",
+      "Lambda 関数のメモリを増やし、1 つの接続で多くの処理をさせる",
+      "RDS のストレージを増やし、受け付けられる接続数を増やす"
+    ],
+    "answer": [
+      0
+    ],
+    "explanation": "RDS Proxy はデータベースとの接続をプールし、多数のクライアントで共有させるため、Lambda のように同時実行数が急に増えるアプリでも接続数を抑えられます。IAM 認証や Secrets Manager とも連携します。",
+    "references": [
+      "https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/rds-proxy.html"
+    ]
+  },
+  {
+    "id": "lambda-018",
+    "domain": "troubleshooting",
+    "services": [
+      "Lambda",
+      "CloudWatch"
+    ],
+    "type": "single",
+    "difficulty": 2,
+    "question": "Lambda 関数のメモリ設定が適切か判断するため、実行ごとのメモリ使用量や CPU 時間などの詳しいシステムメトリクスを CloudWatch で確認したい。何を有効にするか。",
+    "choices": [
+      "CloudWatch Lambda Insights",
+      "CloudTrail のデータイベントのログ記録",
+      "X-Ray のサンプリングルールとトレースマップ",
+      "CloudWatch Logs のサブスクリプションフィルター"
+    ],
+    "answer": [
+      0
+    ],
+    "explanation": "Lambda Insights は、Lambda 拡張機能を使って、メモリ使用量・CPU 時間・ネットワークなどの詳細なメトリクスとログを収集し、関数ごとのダッシュボードで確認できます。",
+    "references": [
+      "https://docs.aws.amazon.com/AmazonCloudWatch/latest/monitoring/Lambda-Insights.html"
+    ]
+  },
+  {
+    "id": "lambda-019",
+    "domain": "troubleshooting",
+    "services": [
+      "Lambda"
+    ],
+    "type": "single",
+    "difficulty": 2,
+    "question": "Java 21 の Lambda 関数で、フレームワークの初期化に時間がかかり、コールドスタートが数秒になる。追加のコストを抑えつつ、初期化の時間を大きく短縮したい。最も適したものはどれか。",
+    "choices": [
+      "Lambda SnapStart を有効にし、初期化済みのスナップショットから起動させる",
+      "タイムアウトを延ばし、初期化が終わるまで待てるようにする",
+      "予約済み同時実行数を設定し、実行環境を確保しておく",
+      "関数を VPC に接続し、ネットワークの初期化を速くする"
+    ],
+    "answer": [
+      0
+    ],
+    "explanation": "SnapStart は、関数のバージョンを公開するときに初期化済みの実行環境のスナップショットを作り、そこから再開して起動時間を短くします。Java のマネージドランタイムでは SnapStart に追加料金はかかりません（Python と .NET では、スナップショットのキャッシュと復元に料金がかかります）。Java（11 以降）、Python（3.12 以降）、.NET（8 以降）で使えます。一意な値や接続など、スナップショットに含めてはいけない状態の扱いに注意します。",
+    "references": [
+      "https://docs.aws.amazon.com/lambda/latest/dg/snapstart.html"
+    ]
+  },
+  {
+    "id": "lambda-020",
+    "domain": "troubleshooting",
+    "services": [
+      "Lambda"
+    ],
+    "type": "single",
+    "difficulty": 1,
+    "question": "Python の Lambda 関数（ネイティブライブラリなし）の料金を下げたい。コードを変えずに、価格性能比を改善できる可能性が高い設定はどれか。",
+    "choices": [
+      "アーキテクチャを arm64（Graviton）に変更し、同じ処理をより安い単価で動かす",
+      "タイムアウトを最大にして、関数の呼び出し回数を減らす",
+      "プロビジョニングされた同時実行を設定して、毎回の実行時間を短くする",
+      "関数を VPC に接続し、データ転送の料金を下げる"
+    ],
+    "answer": [
+      0
+    ],
+    "explanation": "arm64 アーキテクチャ（AWS Graviton）は、x86_64 より料金が低く設定されており、多くのワークロードで価格性能比が良くなります。ネイティブの依存関係がある場合は、arm64 向けにビルドされているか確認が必要です。",
+    "references": [
+      "https://docs.aws.amazon.com/lambda/latest/dg/foundation-arch.html"
+    ]
+  },
+  {
+    "id": "beanstalk-001",
+    "domain": "deployment",
+    "services": [
+      "Elastic Beanstalk"
+    ],
+    "type": "single",
+    "difficulty": 2,
+    "question": "Elastic Beanstalk の本番環境で、デプロイに失敗しても既存のインスタンスに影響を与えず、すぐに元に戻せる方式を選びたい。デプロイ中も全体の処理能力を落としたくない。どのデプロイポリシーを選ぶか。",
+    "choices": [
+      "イミュータブル",
+      "一度にすべて（All at once）",
+      "ローリング",
+      "追加バッチありのローリング（Rolling with additional batch）"
+    ],
+    "answer": [
+      0
+    ],
+    "explanation": "イミュータブルデプロイは、新しいバージョンを一時的な Auto Scaling グループの新しいインスタンスに展開し、正常性を確認してから元の環境に移します。既存のインスタンスには手を加えないため、失敗しても新しいインスタンスを終了するだけで元に戻せます。All at once はダウンタイムが発生し、ローリングはデプロイ中の処理能力が下がります。追加バッチありのローリングは処理能力を保てますが、既存のインスタンスにも順に新バージョンを入れるため、失敗時は再デプロイで戻す必要があります。",
+    "references": [
+      "https://docs.aws.amazon.com/elasticbeanstalk/latest/dg/using-features.rolling-version-deploy.html"
+    ]
+  },
+  {
+    "id": "beanstalk-002",
+    "domain": "development",
+    "services": [
+      "Elastic Beanstalk",
+      "SQS"
+    ],
+    "type": "single",
+    "difficulty": 2,
+    "question": "Elastic Beanstalk の Web アプリで、レポートの PDF 生成に 1 分以上かかり、応答が遅れている。重い処理を Web サーバーから切り離したい。Beanstalk の機能で最も適したものはどれか。",
+    "choices": [
+      "ワーカー環境を作り、SQS 経由でジョブを渡して処理させる",
+      "Web 環境のインスタンスタイプを大きくし、1 件あたりの処理を速くする",
+      ".ebextensions で PDF 生成をデプロイ時にまとめて実行しておく",
+      "Web 環境のデプロイポリシーをイミュータブルにし、処理を新しいインスタンスに分ける"
+    ],
+    "answer": [
+      0
+    ],
+    "explanation": "ワーカー環境では、SQS デーモンがキューからメッセージを取り出し、ローカルのアプリに HTTP POST で渡します。時間のかかる処理を非同期に実行できます。cron.yaml で定期的なタスクも実行できます。",
+    "references": [
+      "https://docs.aws.amazon.com/elasticbeanstalk/latest/dg/using-features-managing-env-tiers.html"
+    ]
+  },
+  {
+    "id": "beanstalk-003",
+    "domain": "deployment",
+    "services": [
+      "Elastic Beanstalk"
+    ],
+    "type": "single",
+    "difficulty": 2,
+    "question": "Elastic Beanstalk で、新しい環境に新バージョンを用意して十分に確認した後、一瞬で本番を切り替え、問題があればすぐに元の環境に戻したい。どの方法を使うか。",
+    "choices": [
+      "別の環境に新バージョンをデプロイし、確認後に環境の URL をスワップする",
+      "既存の環境に All at once でデプロイし、失敗したら再デプロイする",
+      "既存の環境にローリングでデプロイし、1 台ずつ切り替える",
+      ".ebextensions でデプロイ時間を短くし、切り替えを一瞬で終わらせる"
+    ],
+    "answer": [
+      0
+    ],
+    "explanation": "Elastic Beanstalk の Blue/Green デプロイでは、別の環境に新バージョンをデプロイして確認し、「環境 URL のスワップ」で CNAME を入れ替えて切り替えます。戻すときも URL を入れ替え直すだけです。",
+    "references": [
+      "https://docs.aws.amazon.com/elasticbeanstalk/latest/dg/using-features.CNAMESwap.html"
+    ]
+  },
+  {
+    "id": "beanstalk-004",
+    "domain": "deployment",
+    "services": [
+      "Elastic Beanstalk"
+    ],
+    "type": "single",
+    "difficulty": 2,
+    "question": "Elastic Beanstalk の環境に 4 台のインスタンスがある。デプロイ時にデータベースのマイグレーションを 1 回だけ実行したい。全インスタンスで重複して実行されるのは避けたい。.ebextensions でどう書くか。",
+    "choices": [
+      "container_commands で leader_only: true を指定する",
+      "commands にマイグレーションのコマンドを書き、デプロイ時に 1 回だけ実行させる",
+      "packages にマイグレーションツールを指定し、インストール時に実行させる",
+      "option_settings でインスタンス数を一時的に 1 台に減らしてからデプロイを実行する"
+    ],
+    "answer": [
+      0
+    ],
+    "explanation": "container_commands の leader_only: true を指定すると、デプロイ時に選ばれた 1 台のインスタンスでだけコマンドが実行されます。データベースのマイグレーションのように 1 回だけ行いたい処理に使います。commands はアプリのデプロイ前にすべてのインスタンスで実行されるため、1 回だけの実行には向きません。",
+    "references": [
+      "https://docs.aws.amazon.com/elasticbeanstalk/latest/dg/customize-containers-ec2.html"
+    ]
+  },
+  {
+    "id": "ec2-001",
+    "domain": "security",
+    "services": [
+      "EC2"
+    ],
+    "type": "single",
+    "difficulty": 1,
+    "question": "開発用の EC2 インスタンスに SSH 接続するため、AWS でキーペアを作成した。キーペアについて正しいものはどれか。",
+    "choices": [
+      "AWS が保存するのは公開鍵で、秘密鍵は作成時に利用者が受け取って安全に保管する",
+      "秘密鍵も AWS に保存されており、紛失してもマネジメントコンソールから再ダウンロードできる",
+      "キーペアは IAM ユーザーのパスワードの代わりにコンソールのログインに使う",
+      "秘密鍵はチームで共有のリポジトリに置くのが推奨されている"
+    ],
+    "answer": [
+      0
+    ],
+    "explanation": "EC2 のキーペアでは、AWS は公開鍵を保存し、インスタンスに設定します。秘密鍵は作成時に利用者に渡され、利用者が保管します。秘密鍵は後から AWS から取り出せないため、なくした場合は新しいキーペアを用意します。",
+    "references": [
+      "https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/ec2-key-pairs.html"
+    ]
+  }
+]

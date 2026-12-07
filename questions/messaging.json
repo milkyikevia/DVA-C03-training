@@ -1,0 +1,496 @@
+[
+  {
+    "id": "sqs-001",
+    "domain": "troubleshooting",
+    "services": [
+      "SQS"
+    ],
+    "type": "single",
+    "difficulty": 1,
+    "question": "SQS のコンシューマーが 1 メッセージの処理に約 60 秒かかる。可視性タイムアウトは 30 秒で、同じメッセージが複数回処理されている。最も適切な対処はどれか。",
+    "choices": [
+      "可視性タイムアウトを、1 件の処理にかかる時間より長くする",
+      "メッセージ保持期間を延ばし、処理が終わるまでメッセージを残す",
+      "ReceiveMessageWaitTimeSeconds を 20 にして、重複受信を防ぐ",
+      "配信遅延（DelaySeconds）を 60 秒にして、処理の開始をずらす"
+    ],
+    "answer": [
+      0
+    ],
+    "explanation": "可視性タイムアウト中に削除されなかったメッセージは、再び他のコンシューマーから見えるようになります。処理時間より長いタイムアウトを設定するか、処理中に ChangeMessageVisibility で延長します。",
+    "references": [
+      "https://docs.aws.amazon.com/AWSSimpleQueueService/latest/SQSDeveloperGuide/sqs-visibility-timeout.html"
+    ]
+  },
+  {
+    "id": "sqs-002",
+    "domain": "development",
+    "services": [
+      "SQS"
+    ],
+    "type": "single",
+    "difficulty": 1,
+    "question": "キューが空のことが多く、ReceiveMessage が空の応答を大量に返してコストがかかっている。対処として最も適切なものはどれか。",
+    "choices": [
+      "ショートポーリングの呼び出し間隔を短くし、空の応答をすぐに捨てる",
+      "ReceiveMessageWaitTimeSeconds を設定してロングポーリングにする",
+      "FIFO キューに変更し、メッセージがあるときだけ応答させる",
+      "可視性タイムアウトを 0 にし、受信できるメッセージを増やす"
+    ],
+    "answer": [
+      1
+    ],
+    "explanation": "ロングポーリングでは、メッセージが届くか待機時間が過ぎるまで応答を待つため、空の応答と API 呼び出し回数が減ります。待機時間は最大 20 秒です。",
+    "references": [
+      "https://docs.aws.amazon.com/AWSSimpleQueueService/latest/SQSDeveloperGuide/sqs-short-and-long-polling.html"
+    ]
+  },
+  {
+    "id": "sqs-003",
+    "domain": "development",
+    "services": [
+      "SQS"
+    ],
+    "type": "single",
+    "difficulty": 1,
+    "question": "会員登録の直後に送るウェルカムメールを、登録処理のデータ反映を待つため、キューに入れてから 5 分経つまでコンシューマーに渡したくない。キュー全体で同じ動作にしたい。どの設定を使うか。",
+    "choices": [
+      "可視性タイムアウトを 5 分にし、受信後しばらく他から見えなくする",
+      "キューの配信遅延（遅延キュー）を 300 秒にする",
+      "メッセージ保持期間を 5 分にし、その後に配信されるようにする",
+      "ロングポーリングの待機時間を 300 秒にし、受信を 5 分遅らせる"
+    ],
+    "answer": [
+      1
+    ],
+    "explanation": "遅延キューは、送信されたメッセージが最初にコンシューマーから見えるようになるまでの時間を遅らせます（最大 15 分）。可視性タイムアウトは、受信された後に他のコンシューマーから隠す時間なので目的が違います。メッセージごとに変えたい場合は、標準キューならメッセージタイマー（DelaySeconds）を使います。",
+    "references": [
+      "https://docs.aws.amazon.com/AWSSimpleQueueService/latest/SQSDeveloperGuide/sqs-delay-queues.html"
+    ]
+  },
+  {
+    "id": "sqs-004",
+    "domain": "troubleshooting",
+    "services": [
+      "SQS"
+    ],
+    "type": "single",
+    "difficulty": 2,
+    "question": "不正な形式のメッセージが 1 件混じっており、コンシューマーが何度受信しても処理に失敗して、そのたびにキューに戻っている。このメッセージを自動で隔離し、後で原因を調べたい。どうすればよいか。",
+    "choices": [
+      "デッドレターキューを作り、リドライブポリシーで maxReceiveCount を設定する",
+      "キューを PurgeQueue で空にし、問題のメッセージを取り除いてから再送させる",
+      "メッセージ保持期間を 1 分にし、失敗し続けるメッセージを早く消す",
+      "可視性タイムアウトを最大の 12 時間にし、失敗したメッセージの再配信を遅らせる"
+    ],
+    "answer": [
+      0
+    ],
+    "explanation": "受信回数が maxReceiveCount を超えたメッセージは、デッドレターキューに移されます。問題のメッセージだけを隔離して調査でき、修正後はリドライブで元のキューに戻せます。PurgeQueue は正常なメッセージも消してしまいます。",
+    "references": [
+      "https://docs.aws.amazon.com/AWSSimpleQueueService/latest/SQSDeveloperGuide/sqs-dead-letter-queues.html"
+    ]
+  },
+  {
+    "id": "sqs-005",
+    "domain": "development",
+    "services": [
+      "SQS"
+    ],
+    "type": "multi",
+    "difficulty": 2,
+    "question": "銀行口座ごとの入出金イベントを、口座単位では発生した順に、重複なく処理したい。異なる口座のイベントは並行して処理してよい。必要な設定を 2 つ選べ。",
+    "choices": [
+      "FIFO キューで口座 ID をメッセージグループ ID にする",
+      "コンテンツベースの重複排除か、重複排除 ID を使う",
+      "標準キューを使い、ロングポーリングで受信順に処理する",
+      "すべてのメッセージに同じメッセージグループ ID を指定する",
+      "遅延キューを使い、送信順に遅延時間をずらして順序をそろえる"
+    ],
+    "answer": [
+      0,
+      1
+    ],
+    "explanation": "FIFO キューは、同じメッセージグループ ID 内で順序を保証し、グループが違えば並行して処理できます。重複排除 ID（またはコンテンツベースの重複排除）を使うと、5 分間の重複排除期間内に送られた同じメッセージが取り除かれます。すべて同じグループ ID にすると並行処理できなくなります。",
+    "references": [
+      "https://docs.aws.amazon.com/AWSSimpleQueueService/latest/SQSDeveloperGuide/sqs-fifo-queues.html"
+    ]
+  },
+  {
+    "id": "sqs-006",
+    "domain": "development",
+    "services": [
+      "SQS",
+      "S3"
+    ],
+    "type": "single",
+    "difficulty": 2,
+    "question": "Java のアプリで、SQS の最大メッセージサイズ（1 MiB）を超える数 MB の JSON を送る必要がある。最も適した方法はどれか。",
+    "choices": [
+      "SQS 拡張クライアントライブラリで、本体を S3 に置いて参照を送る",
+      "メッセージを複数に分割し、受信側で順序を気にせずに結合する",
+      "FIFO キューに変更し、大きなメッセージを送れるようにする",
+      "メッセージ保持期間を延ばし、大きなメッセージも受け付けられるようにする"
+    ],
+    "answer": [
+      0
+    ],
+    "explanation": "SQS のメッセージは最大 1 MiB です。それより大きいデータは、本体を S3 に置き、メッセージには S3 オブジェクトへの参照を入れる方法を使います。拡張クライアントライブラリ（Java・Python）はこれを自動で行います。",
+    "references": [
+      "https://docs.aws.amazon.com/AWSSimpleQueueService/latest/SQSDeveloperGuide/quotas-messages.html"
+    ]
+  },
+  {
+    "id": "sqs-007",
+    "domain": "troubleshooting",
+    "services": [
+      "SQS",
+      "CloudWatch"
+    ],
+    "type": "single",
+    "difficulty": 2,
+    "question": "注文処理のキューで、CloudWatch の ApproximateAgeOfOldestMessage が上がり続けている。エラーは出ていない。何が起きていると考えられ、どう対処するか。",
+    "choices": [
+      "処理が追いついていない。コンシューマーの処理能力を上げる",
+      "メッセージが重複している。FIFO キューに変えて重複を取り除く",
+      "キューが削除されかけている。新しいキューを作って送信先を切り替える",
+      "可視性タイムアウトが長すぎる。0 にして受信を速くする"
+    ],
+    "answer": [
+      0
+    ],
+    "explanation": "ApproximateAgeOfOldestMessage は、キューの中で最も古い未処理メッセージの経過時間です。上がり続けるのは、処理が追いついていないサインです。コンシューマーの数や並列度を増やし、このメトリクスにアラームを設定しておきます。",
+    "references": [
+      "https://docs.aws.amazon.com/AWSSimpleQueueService/latest/SQSDeveloperGuide/sqs-available-cloudwatch-metrics.html"
+    ]
+  },
+  {
+    "id": "sqs-008",
+    "domain": "troubleshooting",
+    "services": [
+      "SQS"
+    ],
+    "type": "single",
+    "difficulty": 1,
+    "question": "アプリが 1 件ずつ SendMessage を呼んで、毎秒数千件のメッセージを送っており、リクエスト料金がかさんでいる。どう改善するか。",
+    "choices": [
+      "SendMessageBatch で最大 10 件ずつまとめて送り、リクエスト数を減らす",
+      "メッセージを 1 件ずつ送る間隔を空け、リクエストの数を平準化する",
+      "FIFO キューに変え、メッセージをまとめて配信させる",
+      "可視性タイムアウトを延ばし、受信の回数を減らす"
+    ],
+    "answer": [
+      0
+    ],
+    "explanation": "SQS のバッチ API（SendMessageBatch、DeleteMessageBatch など）は、1 回のリクエストで最大 10 件のメッセージを扱えます。リクエスト数が減るため、コストを下げ、スループットも上げられます。",
+    "references": [
+      "https://docs.aws.amazon.com/AWSSimpleQueueService/latest/SQSDeveloperGuide/sqs-batch-api-actions.html"
+    ]
+  },
+  {
+    "id": "sns-001",
+    "domain": "development",
+    "services": [
+      "SNS",
+      "SQS"
+    ],
+    "type": "single",
+    "difficulty": 1,
+    "question": "注文が確定したら、在庫引当・請求・メール送信の 3 つのサービスがそれぞれ独立して同じ注文イベントを処理したい。どのサービスかが一時的に停止しても、イベントを失いたくない。最も適した構成はどれか。",
+    "choices": [
+      "SNS トピックに発行し、各サービス用の SQS キューにファンアウトする",
+      "1 つの SQS キューに送り、3 つのサービスで同じキューをポーリングする",
+      "注文サービスから 3 つのサービスの API を順番に同期呼び出しする",
+      "SNS トピックに発行し、各サービスの HTTP エンドポイントを直接サブスクライブさせる"
+    ],
+    "answer": [
+      0
+    ],
+    "explanation": "SNS から複数の SQS キューに配信するファンアウト構成では、各サービスが自分のキューから自分のペースで処理できます。1 つのキューを共有すると、メッセージは 1 つのコンシューマーにしか渡らないため、3 つのサービスすべてには届きません。",
+    "references": [
+      "https://docs.aws.amazon.com/sns/latest/dg/sns-sqs-as-subscriber.html"
+    ]
+  },
+  {
+    "id": "sns-002",
+    "domain": "development",
+    "services": [
+      "SNS"
+    ],
+    "type": "single",
+    "difficulty": 2,
+    "question": "1 つの SNS トピックに全地域の注文イベントを発行している。九州の倉庫システムのサブスクリプションには、メッセージ属性 region が kyushu のメッセージだけを届けたい。発行側のコードは変えたくない。どうすればよいか。",
+    "choices": [
+      "九州用に別のトピックを作り、発行側のコードで地域ごとに送り分ける",
+      "倉庫システムのサブスクリプションにフィルターポリシーを設定する",
+      "トピックポリシーで region 属性を条件にして、配信先を絞る",
+      "倉庫システム側で全件受け取ってから、九州以外を捨てる"
+    ],
+    "answer": [
+      1
+    ],
+    "explanation": "SNS のサブスクリプションフィルターポリシーを使うと、条件に合うメッセージだけがそのサブスクライバーに届きます。メッセージ属性のほか、メッセージ本文を対象にもできます。トピックポリシーは誰が発行・購読できるかのアクセス制御です。",
+    "references": [
+      "https://docs.aws.amazon.com/sns/latest/dg/sns-message-filtering.html"
+    ]
+  },
+  {
+    "id": "sns-003",
+    "domain": "development",
+    "services": [
+      "SNS",
+      "SQS"
+    ],
+    "type": "single",
+    "difficulty": 2,
+    "question": "株価の更新イベントを、複数のシステムに同じ順序で、重複なく届けたい。ファンアウトの構成で、順序と重複排除を保証するにはどうするか。",
+    "choices": [
+      "SNS FIFO トピックから各システムの SQS FIFO キューに配信する",
+      "SNS 標準トピックに SQS 標準キューをサブスクライブさせる",
+      "SNS 標準トピックに各システムの HTTP エンドポイントをサブスクライブさせる",
+      "1 つの SQS FIFO キューを全システムで共有し、順番に読み出す"
+    ],
+    "answer": [
+      0
+    ],
+    "explanation": "SNS FIFO トピックは、メッセージグループ内の順序と重複排除を保証し、SQS FIFO キューへのファンアウトでそれを保ちます。標準トピック・標準キューでは順序も重複排除も保証されません。1 つのキューを共有すると、各メッセージは 1 つのシステムにしか届きません。",
+    "references": [
+      "https://docs.aws.amazon.com/sns/latest/dg/sns-fifo-topics.html"
+    ]
+  },
+  {
+    "id": "sns-004",
+    "domain": "troubleshooting",
+    "services": [
+      "SNS",
+      "SQS"
+    ],
+    "type": "single",
+    "difficulty": 2,
+    "question": "SNS から取引先の HTTPS エンドポイントへの通知が、取引先のメンテナンス中に再試行し尽くされて失われてしまった。届けられなかったメッセージを保持して、後で再送できるようにしたい。どう設定するか。",
+    "choices": [
+      "サブスクリプションに SQS のデッドレターキューを設定し、配信できなかった分を残す",
+      "トピックをもう 1 つ作り、同じメッセージを 2 回発行しておく",
+      "SNS トピックを削除して作り直し、再試行の回数をリセットする",
+      "メッセージのサイズを小さくし、配信が成功しやすいようにする"
+    ],
+    "answer": [
+      0
+    ],
+    "explanation": "SNS のサブスクリプションにデッドレターキュー（SQS キュー）を設定すると、配信の再試行が尽きたメッセージがキューに保持されます。原因を解消した後に、キューのメッセージを処理して再送できます。",
+    "references": [
+      "https://docs.aws.amazon.com/sns/latest/dg/sns-dead-letter-queues.html"
+    ]
+  },
+  {
+    "id": "eventbridge-001",
+    "domain": "troubleshooting",
+    "services": [
+      "EventBridge",
+      "S3"
+    ],
+    "type": "single",
+    "difficulty": 2,
+    "question": "S3 バケットの images/ 以下にオブジェクトが作成されたら処理を開始するため、source が aws.s3、detail-type が Object Created の EventBridge ルールを作った。パターンは正しいのに、ルールが一度も起動しない。最も可能性の高い原因はどれか。",
+    "choices": [
+      "S3 バケットで Amazon EventBridge への通知送信が有効になっていない",
+      "EventBridge ルールはカスタムイベントバスでしか使えない",
+      "S3 のイベントは EventBridge では受け取れず、SNS 経由にする必要がある",
+      "ルールのターゲットが Lambda 関数だと S3 イベントは届かない"
+    ],
+    "answer": [
+      0
+    ],
+    "explanation": "S3 のイベントを EventBridge で受け取るには、バケットのプロパティで EventBridge への通知を有効にする必要があります。有効にするとデフォルトのイベントバスにイベントが送られ、プレフィックスなどの細かい条件もルールのパターンで指定できます。",
+    "references": [
+      "https://docs.aws.amazon.com/AmazonS3/latest/userguide/EventBridge.html"
+    ]
+  },
+  {
+    "id": "eventbridge-002",
+    "domain": "development",
+    "services": [
+      "EventBridge",
+      "SQS",
+      "Step Functions"
+    ],
+    "type": "single",
+    "difficulty": 2,
+    "question": "SQS キューのメッセージを 1 つのステートマシンに渡したい。途中で不要なメッセージを除き、顧客情報 API で内容を補ってから渡す必要がある。連携用のコードはできるだけ書きたくない。最も適したサービスはどれか。",
+    "choices": [
+      "EventBridge Pipes",
+      "EventBridge Scheduler",
+      "SNS のフィルターポリシーと SQS のサブスクリプション",
+      "SQS の遅延キューと Lambda のイベントソースマッピング"
+    ],
+    "answer": [
+      0
+    ],
+    "explanation": "EventBridge Pipes は、1 つのソースと 1 つのターゲットを結ぶポイントツーポイントの連携です。途中にフィルタリング、エンリッチメント（Lambda、Step Functions、API Gateway、API 送信先）、入力変換を入れられます。",
+    "references": [
+      "https://docs.aws.amazon.com/eventbridge/latest/userguide/eb-pipes.html"
+    ]
+  },
+  {
+    "id": "eventbridge-003",
+    "domain": "development",
+    "services": [
+      "EventBridge"
+    ],
+    "type": "single",
+    "difficulty": 1,
+    "question": "会員ごとに、無料期間が終わる日時に 1 回だけ Lambda 関数を呼び出したい。会員数は数十万になる。最も適した方法はどれか。",
+    "choices": [
+      "EventBridge Scheduler で、会員ごとに 1 回限りのスケジュールを作る",
+      "EC2 インスタンスで cron を動かし、1 分ごとに全会員の期限を確認する",
+      "SQS の遅延キューで、無料期間の日数だけメッセージを遅延させる",
+      "CloudWatch アラームに会員ごとの日時を指定して、Lambda を起動する"
+    ],
+    "answer": [
+      0
+    ],
+    "explanation": "EventBridge Scheduler は、cron 式・rate 式の繰り返しに加えて、at() 式の 1 回限りのスケジュールを作れ、大量のスケジュールにも対応します。SQS の遅延は最大 15 分なので、日単位の待機には使えません。",
+    "references": [
+      "https://docs.aws.amazon.com/scheduler/latest/UserGuide/schedule-types.html"
+    ]
+  },
+  {
+    "id": "eventbridge-004",
+    "domain": "development",
+    "services": [
+      "EventBridge"
+    ],
+    "type": "single",
+    "difficulty": 1,
+    "question": "注文サービスが「注文確定」イベントを発行し、ポイント・分析・通知など複数のサービスが受け取る。今後もイベントを受け取るサービスは増えるが、そのたびに注文サービスを修正したくない。最も適した構成はどれか。",
+    "choices": [
+      "カスタムイベントバスにイベントを送り、各サービスは自分のルールで必要なものを受け取る",
+      "注文サービスが各サービスの API を順に呼び出し、結果をまとめて記録する",
+      "注文サービスが各サービスのデータベースに直接書き込み、変更を知らせる",
+      "注文サービスが共有の S3 ファイルに書き、各サービスが 1 分ごとに読む"
+    ],
+    "answer": [
+      0
+    ],
+    "explanation": "イベントバスを使うと、発行側は受け取り側を知らずにイベントを送れます。受け取り側はルールのイベントパターンで必要なイベントだけを受け取り、新しいサービスはルールを追加するだけで参加できます。",
+    "references": [
+      "https://docs.aws.amazon.com/eventbridge/latest/userguide/eb-event-bus.html"
+    ]
+  },
+  {
+    "id": "eventbridge-005",
+    "domain": "troubleshooting",
+    "services": [
+      "EventBridge"
+    ],
+    "type": "single",
+    "difficulty": 2,
+    "question": "EventBridge のルールのターゲットだった Lambda 関数に不具合があり、昨日の 2 時間分のイベントを正しく処理できなかった。不具合を修正した後、その時間帯のイベントをもう一度処理したい。事前に何を設定しておくべきだったか。",
+    "choices": [
+      "イベントバスのアーカイブ",
+      "ルールのデッドレターキューだけ",
+      "CloudTrail のデータイベントの記録",
+      "Lambda 関数のバージョンとエイリアス"
+    ],
+    "answer": [
+      0
+    ],
+    "explanation": "EventBridge のアーカイブはイベントバスのイベントを保存し、指定した期間のイベントをリプレイ（再送）できます。デッドレターキューは配信に失敗したイベントだけを保持するもので、関数が受け取ったうえで誤った処理をしたイベントは残りません。",
+    "references": [
+      "https://docs.aws.amazon.com/eventbridge/latest/userguide/eb-archive.html"
+    ]
+  },
+  {
+    "id": "stepfunctions-001",
+    "domain": "development",
+    "services": [
+      "Step Functions"
+    ],
+    "type": "single",
+    "difficulty": 2,
+    "question": "IoT 機器から毎秒数千件届くデータを、検証・変換・保存の 3 ステップで処理するワークフローを作る。1 回の処理は数秒で終わる。コストを抑えたい。どのワークフロータイプを選ぶべきか。",
+    "choices": [
+      "Standard ワークフロー",
+      "Express ワークフロー",
+      "どちらでも料金は同じなので Standard",
+      "アクティビティワーカーを使う Standard ワークフロー"
+    ],
+    "answer": [
+      1
+    ],
+    "explanation": "Express ワークフローは最大 5 分までの大量・短時間の処理向けで、実行回数・時間・メモリで課金されます。Standard は最大 1 年まで実行でき、状態遷移の回数で課金されるため、大量の短い処理では高くなりがちです。",
+    "references": [
+      "https://docs.aws.amazon.com/step-functions/latest/dg/choosing-workflow-type.html"
+    ]
+  },
+  {
+    "id": "stepfunctions-002",
+    "domain": "development",
+    "services": [
+      "Step Functions",
+      "Lambda"
+    ],
+    "type": "single",
+    "difficulty": 2,
+    "question": "ステートマシン内で外部 API を呼ぶ Lambda タスクが、ときどきスロットリングで失敗する。数回まで間隔を広げながら再試行し、それでも失敗したら通知用のステートに進めたい。ASL でどう定義するか。",
+    "choices": [
+      "タスクに Retry（バックオフ付き）と Catch（通知用ステートへの遷移）を設定する",
+      "タスクの後に Wait ステートを置き、Choice ステートで成功するまでループさせる",
+      "Parallel ステートで同じタスクを複数同時に実行し、どれかの成功を待つ",
+      "タスクの TimeoutSeconds を長くし、スロットリングが解けるまで待たせる"
+    ],
+    "answer": [
+      0
+    ],
+    "explanation": "Retry はエラー名ごとに再試行の間隔・回数・バックオフ率を指定できます。再試行し尽くしたエラーは Catch で受け、フォールバック用のステートに遷移させます。ループを自作するより定義が簡潔で、実行履歴も追いやすくなります。",
+    "references": [
+      "https://docs.aws.amazon.com/step-functions/latest/dg/concepts-error-handling.html"
+    ]
+  },
+  {
+    "id": "stepfunctions-003",
+    "domain": "development",
+    "services": [
+      "Step Functions"
+    ],
+    "type": "single",
+    "difficulty": 1,
+    "question": "ステートマシンの入力に含まれる 200 件の請求書 ID について、それぞれ同じ処理（PDF 生成と送信）を並列に実行したい。件数は毎回変わる。どのステートを使うか。",
+    "choices": [
+      "Map ステート",
+      "Parallel ステート",
+      "Choice ステート",
+      "Wait ステート"
+    ],
+    "answer": [
+      0
+    ],
+    "explanation": "Map ステートは、配列の各要素に同じ処理を繰り返し適用し、並列数も指定できます。Parallel ステートは、あらかじめ決めた異なる複数のブランチを同時に実行するためのものです。S3 上の大量のデータには分散モードの Map も使えます。",
+    "references": [
+      "https://docs.aws.amazon.com/step-functions/latest/dg/state-map.html"
+    ]
+  },
+  {
+    "id": "stepfunctions-004",
+    "domain": "development",
+    "services": [
+      "Step Functions"
+    ],
+    "type": "single",
+    "difficulty": 3,
+    "question": "経費精算のワークフローで、一定金額以上の申請は上長がメールのリンクから承認するまで待機させたい。承認まで数日かかることもある。Step Functions でどう実装するか。",
+    "choices": [
+      "タスクトークンを使うコールバック（.waitForTaskToken）で、承認されるまで待機させる",
+      "Wait ステートで 3 日待ってから、承認の有無を Choice ステートで確認する",
+      "Express ワークフローで実行し、承認されるまで Lambda 関数をループさせる",
+      "Lambda 関数のタイムアウトを最大の 15 分にして、関数の中で承認のメールを待ち続ける"
+    ],
+    "answer": [
+      0
+    ],
+    "explanation": "コールバックパターンでは、タスクトークンを外部に渡してワークフローを停止し、外部が SendTaskSuccess（または SendTaskFailure）でトークンを返すと再開します。長期間の待機には、最大 1 年実行できる Standard ワークフローを使います。",
+    "references": [
+      "https://docs.aws.amazon.com/step-functions/latest/dg/connect-to-resource.html"
+    ]
+  }
+]

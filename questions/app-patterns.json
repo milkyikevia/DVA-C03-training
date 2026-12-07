@@ -1,0 +1,96 @@
+[
+  {
+    "id": "sdk-001",
+    "domain": "development",
+    "services": [
+      "S3",
+      "SDK"
+    ],
+    "type": "single",
+    "difficulty": 1,
+    "question": "5 万個のオブジェクトがあるバケットで、ListObjectsV2 を 1 回呼んで全件を処理するコードを書いたところ、一部のオブジェクトしか処理されなかった。正しい修正はどれか。",
+    "choices": [
+      "IsTruncated を確認し、ContinuationToken で続きを取得する",
+      "MaxKeys に 50000 を指定し、1 回で全件を取得する",
+      "バケットのバージョニングを有効にし、一覧の取りこぼしを防ぐ",
+      "リクエストをリトライし、残りのオブジェクトが返るまで繰り返す"
+    ],
+    "answer": [
+      0
+    ],
+    "explanation": "ListObjectsV2 は 1 回のリクエストで最大 1,000 件しか返しません。残りがある場合は IsTruncated が true になるので、ContinuationToken を指定して続きを取得します。AWS SDK のページネーターを使えば、この繰り返しを簡単に書けます。",
+    "references": [
+      "https://docs.aws.amazon.com/AmazonS3/latest/API/API_ListObjectsV2.html"
+    ]
+  },
+  {
+    "id": "sdk-002",
+    "domain": "development",
+    "services": [
+      "DynamoDB",
+      "SDK"
+    ],
+    "type": "single",
+    "difficulty": 2,
+    "question": "AWS SDK for JavaScript v3 の DynamoDBClient で GetItem を呼ぶと、結果が { \"name\": { \"S\": \"Taro\" } } のような型情報付きの形式で返り、アプリで扱いにくい。普通の JavaScript オブジェクトとして読み書きするには、どうすればよいか。",
+    "choices": [
+      "@aws-sdk/lib-dynamodb の DynamoDBDocumentClient を使う",
+      "結果を JSON.stringify してから JSON.parse し、型情報を取り除く",
+      "テーブルの属性をすべて文字列型にし、型情報が付かないようにする",
+      "PartiQL の ExecuteStatement を使い、型情報なしで結果を受け取る"
+    ],
+    "answer": [
+      0
+    ],
+    "explanation": "DynamoDB の低レベル API は、属性値を S（文字列）や N（数値）などの型付きの形式で扱います。ドキュメントクライアントは、JavaScript の値と DynamoDB の型付き形式との変換（マーシャリング・アンマーシャリング）を自動で行います。",
+    "references": [
+      "https://docs.aws.amazon.com/sdk-for-javascript/v3/developer-guide/dynamodb-example-dynamodb-utilities.html"
+    ]
+  },
+  {
+    "id": "retry-001",
+    "domain": "development",
+    "services": [
+      "SDK"
+    ],
+    "type": "single",
+    "difficulty": 1,
+    "question": "多数のクライアントが同じ AWS API を呼び出し、スロットリングエラーが出るとすぐに一斉に再試行するため、エラーがなかなか収まらない。クライアントの再試行方法として最も適切なものはどれか。",
+    "choices": [
+      "指数バックオフとジッターで再試行する",
+      "エラーが出たら即座に、成功するまで何度でも再試行する",
+      "固定の 1 秒間隔で、成功するまで無制限に再試行する",
+      "再試行せずに、すぐにユーザーにエラーを表示して終了する"
+    ],
+    "answer": [
+      0
+    ],
+    "explanation": "指数バックオフは再試行のたびに待機時間を延ばします。ジッターを加えると、多数のクライアントの再試行のタイミングがずれ、同時に集中しにくくなります。AWS SDK の標準の再試行モードはこの方式を実装しています。",
+    "references": [
+      "https://docs.aws.amazon.com/sdkref/latest/guide/feature-retry-behavior.html"
+    ]
+  },
+  {
+    "id": "resilience-001",
+    "domain": "development",
+    "services": [
+      "Architecture"
+    ],
+    "type": "single",
+    "difficulty": 2,
+    "question": "EC サイトの商品ページで、おすすめ商品を出す外部サービスが落ちると、商品ページ全体がエラーになってしまう。おすすめが出なくても商品は買えるようにしたい。設計の考え方として最も適切なものはどれか。",
+    "choices": [
+      "短いタイムアウトを設け、失敗時はおすすめ欄を省略して表示を続ける",
+      "おすすめサービスが復旧するまで、商品ページ全体をメンテナンス表示にする",
+      "おすすめの取得を、タイムアウトなしで成功するまで再試行する",
+      "おすすめサービスと商品ページを 1 つのアプリにまとめて障害を減らす"
+    ],
+    "answer": [
+      0
+    ],
+    "explanation": "グレースフルデグラデーションは、依存先の一部が使えないときに、機能を縮小して主要な機能を提供し続ける考え方です。短いタイムアウトと代替の応答で、障害の影響が広がるのを防ぎます。",
+    "references": [
+      "https://docs.aws.amazon.com/wellarchitected/latest/reliability-pillar/rel_mitigate_interaction_failure_graceful_degradation.html"
+    ]
+  }
+]

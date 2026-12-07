@@ -1,0 +1,170 @@
+[
+  {
+    "id": "kinesis-001",
+    "domain": "development",
+    "services": [
+      "Kinesis Data Streams"
+    ],
+    "type": "single",
+    "difficulty": 2,
+    "question": "Kinesis Data Streams に各ユーザーの操作ログを送る。同じユーザーのイベントはコンシューマーで発生順に処理したい。プロデューサーで何をパーティションキーにするべきか。",
+    "choices": [
+      "ユーザー ID",
+      "イベントの発生時刻",
+      "すべてのレコードで同じ固定値",
+      "毎回ランダムな UUID"
+    ],
+    "answer": [
+      0
+    ],
+    "explanation": "同じパーティションキーのレコードは同じシャードに入り、シャード内では順序が保たれます。ユーザー ID なら、ユーザー単位の順序を守りつつ、多数のユーザーで負荷をシャードに分散できます。固定値はすべてが 1 シャードに集中し、ランダム値では順序が保てません。",
+    "references": [
+      "https://docs.aws.amazon.com/streams/latest/dev/key-concepts.html"
+    ]
+  },
+  {
+    "id": "kinesis-002",
+    "domain": "troubleshooting",
+    "services": [
+      "Kinesis Data Streams"
+    ],
+    "type": "single",
+    "difficulty": 2,
+    "question": "プロビジョンドモードのストリームで、ストリーム全体の書き込み量はシャード数に対して余裕があるのに、PutRecords が ProvisionedThroughputExceededException になる。最も可能性の高い原因はどれか。",
+    "choices": [
+      "パーティションキーが偏り、特定のシャードに書き込みが集中している",
+      "データ保持期間が短すぎて、古いレコードの削除が書き込みを妨げている",
+      "コンシューマーの数が多すぎて、シャードの書き込み枠を使い切っている",
+      "サーバー側の暗号化が有効で、暗号化の処理が書き込みを遅くしている"
+    ],
+    "answer": [
+      0
+    ],
+    "explanation": "書き込みの上限はシャードごと（1 MB/秒または 1,000 レコード/秒）です。全体に余裕があっても、偏ったパーティションキーで 1 つのシャードに集中すると、そのシャードで上限を超えます。カーディナリティの高いキーにするか、ホットなシャードを分割し、再試行には指数バックオフを使います。",
+    "references": [
+      "https://docs.aws.amazon.com/streams/latest/dev/troubleshooting-producers.html"
+    ]
+  },
+  {
+    "id": "kinesis-003",
+    "domain": "troubleshooting",
+    "services": [
+      "Kinesis Data Streams"
+    ],
+    "type": "single",
+    "difficulty": 2,
+    "question": "1 つのストリームを 5 つのアプリが読んでいる。コンシューマーを増やすほど各アプリの読み取りの遅延が大きくなった。各アプリが互いの影響を受けずに低遅延で読むには、どうすればよいか。",
+    "choices": [
+      "拡張ファンアウトのコンシューマーとして登録し、シャードごとの専用スループットで読む",
+      "GetRecords の呼び出し間隔を短くし、各アプリがより頻繁に読み取る",
+      "データ保持期間を延ばし、遅れて読んでもデータが残るようにする",
+      "パーティションキーをランダムにし、読み取りを全シャードに分散させる"
+    ],
+    "answer": [
+      0
+    ],
+    "explanation": "標準のコンシューマーは、シャードあたりの読み取りスループットを全員で共有します。拡張ファンアウトでは、登録した各コンシューマーがシャードごとに専用の読み取りスループットを得て、データが HTTP/2 でプッシュされるため遅延も小さくなります。",
+    "references": [
+      "https://docs.aws.amazon.com/streams/latest/dev/enhanced-consumers.html"
+    ]
+  },
+  {
+    "id": "kinesis-004",
+    "domain": "development",
+    "services": [
+      "Kinesis Data Streams",
+      "Lambda"
+    ],
+    "type": "single",
+    "difficulty": 3,
+    "question": "Kinesis Data Streams を Lambda で処理している。処理できないデータを含むレコードが 1 件あり、そのシャードの処理が何度も失敗して先に進まない。問題のレコードを切り分け、残りの処理を進めたい。イベントソースマッピングで設定するものの組み合わせとして最も適切なものはどれか。",
+    "choices": [
+      "バッチの分割、再試行回数の上限、失敗時の送信先をイベントソースマッピングに設定する",
+      "バッチサイズを最大にして、問題のレコードを含むバッチの数を減らす",
+      "ストリームのデータ保持期間を 365 日にして、後でまとめて再処理する",
+      "拡張ファンアウトを有効にして、シャードの処理を別の経路で進める"
+    ],
+    "answer": [
+      0
+    ],
+    "explanation": "ストリームのイベントソースでは、エラーになったバッチを再試行し続ける間、そのシャードの処理が止まります。バッチ分割で問題のレコードを絞り込み、再試行回数や経過時間を制限し、あきらめたレコードの情報を失敗時の送信先（SQS・SNS・S3 など）に送ります。設定項目は BisectBatchOnFunctionError、MaximumRetryAttempts、MaximumRecordAgeInSeconds、DestinationConfig（OnFailure）です。",
+    "references": [
+      "https://docs.aws.amazon.com/lambda/latest/dg/kinesis-on-failure-destination.html"
+    ]
+  },
+  {
+    "id": "kinesis-005",
+    "domain": "troubleshooting",
+    "services": [
+      "Kinesis Data Streams",
+      "Lambda"
+    ],
+    "type": "single",
+    "difficulty": 3,
+    "question": "Kinesis Data Streams（シャード 4 本）を Lambda で処理している。Lambda の IteratorAge メトリクスが増え続け、処理が遅れている。関数にエラーはない。シャードを増やさずに処理を速くするには、どうするか。",
+    "choices": [
+      "イベントソースマッピングの並列化係数（ParallelizationFactor）を上げる",
+      "ストリームのデータ保持期間を延ばし、処理が遅れてもレコードを取りこぼさないようにする",
+      "関数のタイムアウトを短くし、1 回の呼び出しを早く終わらせる",
+      "パーティションキーを固定値にし、レコードを 1 つのシャードにまとめる"
+    ],
+    "answer": [
+      0
+    ],
+    "explanation": "IteratorAge は、処理したレコードがストリームに入ってからの経過時間で、増え続けるのは処理が追いついていないサインです。並列化係数を上げると、同じパーティションキーの順序は保ったまま、1 つのシャードを複数の呼び出しで並行して処理できます。",
+    "references": [
+      "https://docs.aws.amazon.com/lambda/latest/dg/with-kinesis.html"
+    ]
+  },
+  {
+    "id": "firehose-001",
+    "domain": "development",
+    "services": [
+      "Data Firehose",
+      "Lambda",
+      "S3"
+    ],
+    "type": "single",
+    "difficulty": 1,
+    "question": "Web サーバーのアクセスログを、数分程度の遅れは許容して S3 に保存したい。保存前に個人を特定できる項目を取り除き、形式も整えたい。サーバーやクラスターの管理はしたくない。最も適した構成はどれか。",
+    "choices": [
+      "Data Firehose に送り、Lambda によるデータ変換を設定して S3 に配信する",
+      "Kinesis Data Streams に送り、EC2 上のコンシューマーで S3 に書き込む",
+      "SQS に送り、毎日 1 回バッチで S3 にまとめて書き込む",
+      "Athena で直接ログファイルを読む"
+    ],
+    "answer": [
+      0
+    ],
+    "explanation": "Data Firehose はフルマネージドで、バッファ（サイズまたは時間）ごとにデータを S3 などへ配信します。Lambda 関数でレコードを変換・加工でき、圧縮や形式変換も設定できます。ニアリアルタイムの配信に向いています。",
+    "references": [
+      "https://docs.aws.amazon.com/firehose/latest/dev/data-transformation.html"
+    ]
+  },
+  {
+    "id": "athena-001",
+    "domain": "troubleshooting",
+    "services": [
+      "Athena",
+      "S3"
+    ],
+    "type": "multi",
+    "difficulty": 2,
+    "question": "S3 に CSV で保存した数年分のログを Athena で分析しているが、クエリが遅く、スキャン量による料金も高い。ほとんどのクエリは日付で絞り込み、一部の列しか使わない。効果のある対策を 2 つ選べ。",
+    "choices": [
+      "データを Parquet などの列指向フォーマットに変換し、圧縮する",
+      "日付でパーティション分割し、クエリの WHERE 句でパーティションを指定する",
+      "ファイルを数 KB ずつの小さなファイルに分け、並列に読み込ませる",
+      "SELECT * で全列を取得してから、アプリ側で必要な列に絞り込む",
+      "S3 のストレージクラスを Glacier Deep Archive にして保存料金を下げる"
+    ],
+    "answer": [
+      0,
+      1
+    ],
+    "explanation": "Athena はスキャンしたデータ量で課金されます。列指向フォーマットなら必要な列だけを読め、パーティション分割なら必要な日付のデータだけを読めます。小さすぎるファイルはオーバーヘッドが増えるため、ある程度の大きさにまとめるのが推奨です。",
+    "references": [
+      "https://docs.aws.amazon.com/athena/latest/ug/performance-tuning.html"
+    ]
+  }
+]

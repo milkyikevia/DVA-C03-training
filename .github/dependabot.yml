@@ -1,0 +1,9 @@
+# GitHub Actions のバージョンを自動で確認する
+# ワークフローのアクションはコミット SHA で固定しているので、新しいリリースが出たら
+# Dependabot が SHA とコメントのバージョンを更新するプルリクエストを作る
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly

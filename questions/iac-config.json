@@ -1,0 +1,447 @@
+[
+  {
+    "id": "cloudformation-001",
+    "domain": "deployment",
+    "services": [
+      "CloudFormation"
+    ],
+    "type": "single",
+    "difficulty": 1,
+    "question": "ネットワーク用スタックで作った VPC の ID を、別のアプリケーション用スタックから参照したい。正しい方法はどれか。",
+    "choices": [
+      "ネットワーク用スタックで Export し、アプリ用スタックで Fn::ImportValue を使う",
+      "アプリ用スタックで Fn::GetAtt にネットワーク用スタック名を指定する",
+      "アプリ用スタックの Mappings に VPC ID をハードコードする",
+      "Ref でネットワーク用スタックの論理 ID を直接参照する"
+    ],
+    "answer": [
+      0
+    ],
+    "explanation": "スタック間で値を共有するには、出力をエクスポートして Fn::ImportValue で取り込みます。エクスポートは同じリージョン・アカウント内で一意な名前にする必要があり、参照されているあいだは削除・変更できません。",
+    "references": [
+      "https://docs.aws.amazon.com/AWSCloudFormation/latest/UserGuide/intrinsic-function-reference-importvalue.html"
+    ]
+  },
+  {
+    "id": "cloudformation-002",
+    "domain": "deployment",
+    "services": [
+      "CloudFormation"
+    ],
+    "type": "single",
+    "difficulty": 1,
+    "question": "本番スタックのテンプレートを更新する前に、どのリソースが変更・置き換え（再作成）されるかを確認したい。どの機能を使うか。",
+    "choices": [
+      "変更セット",
+      "ドリフト検出",
+      "スタックポリシー",
+      "DeletionPolicy"
+    ],
+    "answer": [
+      0
+    ],
+    "explanation": "変更セットを作ると、更新を実行する前に、追加・変更・削除されるリソースと、置き換え（Replacement）の有無を確認できます。内容に問題がなければ変更セットを実行します。",
+    "references": [
+      "https://docs.aws.amazon.com/AWSCloudFormation/latest/UserGuide/using-cfn-updating-stacks-changesets.html"
+    ]
+  },
+  {
+    "id": "cloudformation-003",
+    "domain": "troubleshooting",
+    "services": [
+      "CloudFormation"
+    ],
+    "type": "single",
+    "difficulty": 1,
+    "question": "CloudFormation で作ったセキュリティグループを、障害対応中に誰かがコンソールで直接変更したらしい。テンプレートとの違いを調べたい。どの機能を使うか。",
+    "choices": [
+      "ドリフト検出",
+      "変更セット",
+      "スタックセット",
+      "ロールバックトリガー"
+    ],
+    "answer": [
+      0
+    ],
+    "explanation": "ドリフト検出は、スタックのリソースの実際の設定と、テンプレートで定義した設定との差分を検出します。差分がわかったら、テンプレートに反映するか、リソースを元に戻します。",
+    "references": [
+      "https://docs.aws.amazon.com/AWSCloudFormation/latest/UserGuide/using-cfn-stack-drift.html"
+    ]
+  },
+  {
+    "id": "cloudformation-004",
+    "domain": "deployment",
+    "services": [
+      "CloudFormation",
+      "RDS"
+    ],
+    "type": "single",
+    "difficulty": 2,
+    "question": "検証用スタックを削除するとき、スタック内の RDS インスタンスのデータは後で参照できるように残したい。テンプレートでどう指定するか。",
+    "choices": [
+      "RDS リソースに DeletionPolicy: Snapshot を指定する",
+      "RDS リソースに DependsOn を指定する",
+      "スタックポリシーで RDS の更新を拒否する",
+      "RDS リソースに UpdateReplacePolicy: Delete を指定する"
+    ],
+    "answer": [
+      0
+    ],
+    "explanation": "DeletionPolicy は、スタック削除時のリソースの扱いを決めます。Delete（デフォルト）、リソースを残す Retain、スナップショットを取ってから削除する Snapshot などがあります。Snapshot は RDS や EBS ボリュームなど対応するリソースで使えます。",
+    "references": [
+      "https://docs.aws.amazon.com/AWSCloudFormation/latest/UserGuide/aws-attribute-deletionpolicy.html"
+    ]
+  },
+  {
+    "id": "cloudformation-005",
+    "domain": "troubleshooting",
+    "services": [
+      "CloudFormation"
+    ],
+    "type": "single",
+    "difficulty": 3,
+    "question": "スタックの更新に失敗し、ロールバック中に手動で削除されたリソースがあったため、スタックが UPDATE_ROLLBACK_FAILED になった。スタックを使える状態に戻すには、どうすればよいか。",
+    "choices": [
+      "失敗の原因を解消してから、ContinueUpdateRollback でロールバックを続ける",
+      "同じテンプレートでもう一度 update-stack を実行して上書きする",
+      "スタックポリシーを削除してから、スタックの更新をやり直す",
+      "変更セットを作り直して実行し、スタックを最新の状態にする"
+    ],
+    "answer": [
+      0
+    ],
+    "explanation": "UPDATE_ROLLBACK_FAILED のスタックは、更新も通常の操作もできません。原因を取り除いてから ContinueUpdateRollback を実行すると、UPDATE_ROLLBACK_COMPLETE に戻せます。手動で削除したリソースなどは、スキップ対象に指定できます。",
+    "references": [
+      "https://docs.aws.amazon.com/AWSCloudFormation/latest/UserGuide/using-cfn-updating-stacks-continueupdaterollback.html"
+    ]
+  },
+  {
+    "id": "cloudformation-006",
+    "domain": "deployment",
+    "services": [
+      "CloudFormation"
+    ],
+    "type": "single",
+    "difficulty": 2,
+    "question": "同じテンプレートで dev と prod の環境を作る。prod のときだけ読み込み用のレプリカのデータベースを作りたい。テンプレートでどう書くか。",
+    "choices": [
+      "Conditions で prod かを判定し、レプリカに Condition を付ける",
+      "prod 用に別のテンプレートをまるごとコピーして、環境ごとに管理する",
+      "Mappings だけで環境ごとの値を持ち、リソースの作成有無を切り替える",
+      "Outputs で prod 以外のときはレプリカのリソースを無効にする"
+    ],
+    "answer": [
+      0
+    ],
+    "explanation": "Conditions セクションで条件を定義し、リソースの Condition 属性に指定すると、条件が true のときだけそのリソースが作られます。パラメータの AllowedValues で入力値を制限すると、誤入力も防げます。",
+    "references": [
+      "https://docs.aws.amazon.com/AWSCloudFormation/latest/UserGuide/conditions-section-structure.html"
+    ]
+  },
+  {
+    "id": "cloudformation-007",
+    "domain": "deployment",
+    "services": [
+      "CloudFormation"
+    ],
+    "type": "single",
+    "difficulty": 1,
+    "question": "同じテンプレートを複数のリージョンで使う。リージョンごとに異なる AMI ID を使い分けたい。どの機能を使うか。",
+    "choices": [
+      "Mappings にリージョンごとの AMI ID を書き、Fn::FindInMap で取り出す",
+      "Outputs にすべての AMI ID を書き、リージョンごとに使い分ける",
+      "Fn::ImportValue で、各リージョンの別スタックから AMI ID を取得する",
+      "DeletionPolicy でリージョンごとの AMI ID を指定する"
+    ],
+    "answer": [
+      0
+    ],
+    "explanation": "Mappings はキーと値の対応表で、Fn::FindInMap と擬似パラメータ AWS::Region を組み合わせると、デプロイ先のリージョンに応じた値を選べます。最新の AMI ID を使いたい場合は、Systems Manager のパブリックパラメータを参照する方法もあります。",
+    "references": [
+      "https://docs.aws.amazon.com/AWSCloudFormation/latest/UserGuide/mappings-section-structure.html"
+    ]
+  },
+  {
+    "id": "cloudformation-008",
+    "domain": "deployment",
+    "services": [
+      "CloudFormation",
+      "CloudWatch"
+    ],
+    "type": "single",
+    "difficulty": 2,
+    "question": "CloudFormation でアプリの設定を含むスタックを更新した後、エラー率が上がったら自動でスタックを元に戻したい。CloudFormation の機能で何を設定するか。",
+    "choices": [
+      "ロールバックトリガーに CloudWatch アラームを指定し、監視期間を設定する",
+      "スタックポリシーで更新を拒否し、問題のある変更を止める",
+      "DeletionPolicy を Retain にし、更新前のリソースを残しておく",
+      "ドリフト検出を定期実行し、エラー率の変化を検知して元に戻す"
+    ],
+    "answer": [
+      0
+    ],
+    "explanation": "ロールバックトリガーを設定すると、スタックの作成・更新中と、その後の監視期間に指定した CloudWatch アラームを監視し、アラーム状態になったら操作全体をロールバックします。",
+    "references": [
+      "https://docs.aws.amazon.com/AWSCloudFormation/latest/UserGuide/using-cfn-rollback-triggers.html"
+    ]
+  },
+  {
+    "id": "cloudformation-009",
+    "domain": "deployment",
+    "services": [
+      "CloudFormation"
+    ],
+    "type": "single",
+    "difficulty": 2,
+    "question": "組織内の 30 個の AWS アカウントの複数のリージョンに、同じ監視用の IAM ロールと CloudWatch アラームを配布したい。1 回の操作で作成・更新したい。何を使うか。",
+    "choices": [
+      "CloudFormation StackSets",
+      "ネストされたスタックで各アカウントに配る",
+      "変更セットを各アカウントで実行する",
+      "Fn::ImportValue で各アカウントから参照する"
+    ],
+    "answer": [
+      0
+    ],
+    "explanation": "StackSets は、1 つのテンプレートから複数のアカウント・リージョンにスタックをまとめて作成・更新・削除できます。ネストされたスタックは、1 つのスタックの中で共通部品を再利用するための仕組みです。",
+    "references": [
+      "https://docs.aws.amazon.com/AWSCloudFormation/latest/UserGuide/what-is-cfnstacksets.html"
+    ]
+  },
+  {
+    "id": "cloudformation-010",
+    "domain": "troubleshooting",
+    "services": [
+      "CloudFormation"
+    ],
+    "type": "single",
+    "difficulty": 1,
+    "question": "CloudFormation のスタック作成が失敗し、ROLLBACK_COMPLETE になった。原因を調べるとき、最初に見るべきものはどれか。",
+    "choices": [
+      "最初に CREATE_FAILED になったリソースのステータスの理由",
+      "最後に DELETE_COMPLETE になったリソースとその削除の理由",
+      "スタックの Outputs に出力されたエラーメッセージ",
+      "テンプレートの Description に書かれた作成手順"
+    ],
+    "answer": [
+      0
+    ],
+    "explanation": "失敗したリソースの後には、ロールバックによる削除のイベントが続くため、最後のイベントだけを見ても原因はわかりません。時系列で最初に失敗したリソースのステータスの理由を確認します。ROLLBACK_COMPLETE のスタックは更新できないので、原因を直してから削除・再作成します。",
+    "references": [
+      "https://docs.aws.amazon.com/AWSCloudFormation/latest/UserGuide/troubleshooting.html"
+    ]
+  },
+  {
+    "id": "sam-001",
+    "domain": "deployment",
+    "services": [
+      "SAM",
+      "Lambda"
+    ],
+    "type": "single",
+    "difficulty": 1,
+    "question": "S3 へのアップロードで起動する Lambda 関数を、デプロイする前に手元で動かして確認したい。AWS SAM CLI でのやり方として正しいものはどれか。",
+    "choices": [
+      "sam local generate-event でイベントを作り、sam local invoke で実行する",
+      "sam deploy で本番環境にデプロイしてから、S3 に実際にファイルを置いて確認する",
+      "sam init を繰り返し実行し、テンプレートの動作を確認する",
+      "sam logs で、過去の実行のログから動作を確認する"
+    ],
+    "answer": [
+      0
+    ],
+    "explanation": "sam local generate-event は、S3 や SQS、API Gateway などのサンプルイベントを生成します。sam local invoke は、そのイベントを使ってローカルのコンテナで関数を実行します。API として試すなら sam local start-api を使います。",
+    "references": [
+      "https://docs.aws.amazon.com/serverless-application-model/latest/developerguide/using-sam-cli-local-invoke.html"
+    ]
+  },
+  {
+    "id": "sam-002",
+    "domain": "deployment",
+    "services": [
+      "SAM",
+      "CodeDeploy",
+      "CloudWatch"
+    ],
+    "type": "single",
+    "difficulty": 2,
+    "question": "SAM でデプロイしている Lambda 関数を、新バージョンへ段階的に切り替えたい。切り替え中に CloudWatch のエラーアラームが鳴ったら自動で元に戻したい。テンプレートで何を設定するか。",
+    "choices": [
+      "AutoPublishAlias と、アラームを指定した DeploymentPreference を設定する",
+      "関数の ReservedConcurrentExecutions を設定し、新バージョンへの流量を絞る",
+      "Globals に Timeout と MemorySize を設定し、全関数に適用する",
+      "関数に Layers を追加し、新旧のコードを切り替えられるようにする"
+    ],
+    "answer": [
+      0
+    ],
+    "explanation": "AutoPublishAlias で更新のたびにバージョンを公開し、DeploymentPreference で CodeDeploy による段階的なトラフィック移行を設定します。Alarms に指定したアラームが発生すると、自動でロールバックされます。Hooks で切り替え前後の検証用の関数も指定できます。",
+    "references": [
+      "https://docs.aws.amazon.com/serverless-application-model/latest/developerguide/automating-updates-to-serverless-apps.html"
+    ]
+  },
+  {
+    "id": "sam-003",
+    "domain": "deployment",
+    "services": [
+      "SAM",
+      "CloudFormation"
+    ],
+    "type": "single",
+    "difficulty": 1,
+    "question": "AWS::Serverless::Function などの SAM のリソースを書いた CloudFormation テンプレートをデプロイすると、リソースの種類が不明というエラーになった。テンプレートに足りないものはどれか。",
+    "choices": [
+      "Transform: AWS::Serverless-2016-10-31 の宣言",
+      "Outputs セクションでの関数 ARN の出力",
+      "Mappings セクションでのリソース種類の定義",
+      "Metadata セクションでの SAM のバージョン指定"
+    ],
+    "answer": [
+      0
+    ],
+    "explanation": "SAM テンプレートには Transform: AWS::Serverless-2016-10-31 が必要です。CloudFormation はこの変換で SAM のリソースを通常の CloudFormation のリソースに展開します。",
+    "references": [
+      "https://docs.aws.amazon.com/serverless-application-model/latest/developerguide/sam-specification-template-anatomy.html"
+    ]
+  },
+  {
+    "id": "sam-004",
+    "domain": "deployment",
+    "services": [
+      "SAM"
+    ],
+    "type": "single",
+    "difficulty": 2,
+    "question": "開発環境で Lambda 関数のコードを少し直すたびに sam deploy でスタック全体を更新しており、反映に時間がかかる。開発中だけ、変更をすばやくクラウドに反映したい。どのコマンドを使うか。",
+    "choices": [
+      "sam sync --watch",
+      "sam deploy --no-confirm-changeset",
+      "sam validate --lint",
+      "sam local start-api"
+    ],
+    "answer": [
+      0
+    ],
+    "explanation": "sam sync は、コードだけの変更なら CloudFormation の更新を待たずに直接反映でき、--watch でファイルの変更を監視して自動的に同期します。CloudFormation を経由しない変更を含むため、本番環境ではなく開発環境向けです。",
+    "references": [
+      "https://docs.aws.amazon.com/serverless-application-model/latest/developerguide/using-sam-cli-sync.html"
+    ]
+  },
+  {
+    "id": "cdk-001",
+    "domain": "troubleshooting",
+    "services": [
+      "CDK"
+    ],
+    "type": "single",
+    "difficulty": 1,
+    "question": "新しいアカウントで cdk deploy を実行したところ、アセットを置くための S3 バケットやデプロイ用ロールが見つからないというエラーになった。最初に行うべきことはどれか。",
+    "choices": [
+      "デプロイ先のアカウントとリージョンで cdk bootstrap を実行する",
+      "cdk synth を実行してテンプレートを作り直す",
+      "CDK のバージョンを古いものに戻して再実行する",
+      "CloudFormation のスタックポリシーを削除する"
+    ],
+    "answer": [
+      0
+    ],
+    "explanation": "CDK でデプロイするには、事前に対象のアカウントとリージョンでブートストラップを行い、アセット用の S3 バケットや ECR リポジトリ、デプロイ用の IAM ロールを含む CDKToolkit スタックを作っておく必要があります。",
+    "references": [
+      "https://docs.aws.amazon.com/cdk/v2/guide/bootstrapping.html"
+    ]
+  },
+  {
+    "id": "cdk-002",
+    "domain": "deployment",
+    "services": [
+      "CDK"
+    ],
+    "type": "single",
+    "difficulty": 2,
+    "question": "CDK で書いたスタックについて、「S3 バケットが必ず暗号化される」ことを CI で自動的に確かめたい。AWS にデプロイせずにテストするには、どうすればよいか。",
+    "choices": [
+      "assertions モジュールで合成テンプレートを検証する単体テストを書く",
+      "テストのたびに cdk deploy で本番アカウントにデプロイして確認する",
+      "cdk bootstrap の結果を確認し、暗号化の設定が含まれているかを見る",
+      "CloudFormation のドリフト検出で、暗号化されていないバケットを探す"
+    ],
+    "answer": [
+      0
+    ],
+    "explanation": "CDK の assertions モジュールを使うと、スタックから合成された CloudFormation テンプレートに、特定のリソースやプロパティが含まれるかを単体テストで検証できます。デプロイが不要なので、CI で素早く実行できます。",
+    "references": [
+      "https://docs.aws.amazon.com/cdk/v2/guide/testing.html"
+    ]
+  },
+  {
+    "id": "cdk-003",
+    "domain": "deployment",
+    "services": [
+      "CDK"
+    ],
+    "type": "single",
+    "difficulty": 1,
+    "question": "CDK のコードを修正した。本番環境にデプロイする前に、現在デプロイされているスタックとの差分（追加・変更・削除されるリソースや IAM の変更）を確認したい。どのコマンドを使うか。",
+    "choices": [
+      "cdk diff",
+      "cdk bootstrap",
+      "cdk init",
+      "cdk destroy"
+    ],
+    "answer": [
+      0
+    ],
+    "explanation": "cdk diff は、CDK アプリから合成したテンプレートと、デプロイ済みのスタックとの差分を表示します。セキュリティに関わる変更（IAM ポリシーやセキュリティグループ）も確認できます。",
+    "references": [
+      "https://docs.aws.amazon.com/cdk/v2/guide/ref-cli-cmd-diff.html"
+    ]
+  },
+  {
+    "id": "cdk-004",
+    "domain": "deployment",
+    "services": [
+      "CDK",
+      "Lambda",
+      "S3"
+    ],
+    "type": "single",
+    "difficulty": 2,
+    "question": "CDK で、ある Lambda 関数に、特定の S3 バケットの読み取り権限だけを与えたい。IAM ポリシーの JSON を手書きせず、最小限の権限にしたい。どう書くのが適切か。",
+    "choices": [
+      "bucket.grantRead(関数) を使う",
+      "関数のロールに AmazonS3FullAccess を追加する",
+      "バケットをパブリックにして、誰でも読めるようにする",
+      "関数の環境変数に、バケットのアクセスキーを設定する"
+    ],
+    "answer": [
+      0
+    ],
+    "explanation": "CDK の L2 コンストラクトには grant 系のメソッドがあり、必要なアクションとリソースに絞った IAM ポリシーを自動で生成して付与します。暗号化キーが関わる場合は、その権限もあわせて付与されます。",
+    "references": [
+      "https://docs.aws.amazon.com/cdk/v2/guide/permissions.html"
+    ]
+  },
+  {
+    "id": "appconfig-001",
+    "domain": "deployment",
+    "services": [
+      "AppConfig"
+    ],
+    "type": "single",
+    "difficulty": 2,
+    "question": "新しい決済画面をアプリの再デプロイなしで有効・無効にしたい。有効化は利用者全体に数段階に分けて広げ、エラー率のアラームが鳴ったら自動で元に戻したい。最も適したサービスはどれか。",
+    "choices": [
+      "AWS AppConfig の機能フラグ",
+      "Lambda の環境変数を変更して関数を更新する",
+      "CloudFormation のパラメータを変更してスタックを更新する",
+      "S3 に設定ファイルを置き、アプリが毎回読み込む"
+    ],
+    "answer": [
+      0
+    ],
+    "explanation": "AppConfig は、機能フラグや設定データを、アプリを再デプロイせずに配布できます。デプロイ戦略で段階的に広げ、CloudWatch アラームを監視して問題があれば自動でロールバックできます。設定の値はバリデーターで事前に検証できます。",
+    "references": [
+      "https://docs.aws.amazon.com/appconfig/latest/userguide/what-is-appconfig.html"
+    ]
+  }
+]

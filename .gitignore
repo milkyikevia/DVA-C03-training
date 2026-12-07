@@ -1,0 +1,18 @@
+# 非公開: 教材などの元資料
+data/
+*.pdf
+*.pptx
+*.key
+
+# 画像・スクショ類の誤コミット防止（UI素材が必要なら assets/ 配下で明示的に管理）
+*.png
+*.jpg
+*.jpeg
+*.gif
+!assets/**
+
+# OS / エディタ
+.DS_Store
+.vscode/
+.idea/
+node_modules/

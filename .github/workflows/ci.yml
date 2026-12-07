@@ -1,0 +1,102 @@
+# テストと GitHub Pages への公開
+#   - プルリクエストと main へのプッシュで、問題データの検証とセキュリティの確認を実行する
+#   - main へのプッシュでは、テストが通ったときだけ GitHub Pages に公開する
+#   - 公開するのはアプリに必要なファイルだけ（scripts/ や .github/ などは公開しない）
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch: # Actions の画面から手動でも実行できるようにする
+
+# 既定では読み取りだけを許可し、公開のジョブにだけ必要な権限を足す
+permissions:
+  contents: read
+
+jobs:
+  test:
+    name: テスト
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    # 同じブランチ・プルリクエストに続けてプッシュしたら、古いテストは止めて最新だけを実行する。
+    # main への公開（deploy）は止めないよう、テストのジョブにだけ設定する
+    concurrency:
+      group: test-${{ github.ref }}
+      cancel-in-progress: true
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false # 後のステップに GitHub のトークンを残さない
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+
+      - name: 問題データの検証
+        run: node scripts/validate.mjs
+
+      - name: セキュリティの確認
+        run: node scripts/security.mjs
+
+  deploy:
+    name: GitHub Pages に公開
+    needs: test
+    # プルリクエストでは公開しない
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      pages: write    # Pages への公開
+      id-token: write # 公開先が正しいことを GitHub に証明するため
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    # 公開が重なったら、新しいほうを待たせる（実行中の公開は止めない）
+    concurrency:
+      group: pages
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      # アプリに必要なファイルだけを _site にまとめる。
+      # 画像などアプリで使うファイルを増やしたときは、ここにも追加する（README の「GitHub Actions と公開」も更新する）
+      - name: 公開するファイルをまとめる
+        run: |
+          mkdir _site
+          cp index.html app.js style.css version.json _site/
+          cp -R questions _site/
+
+      # アプリが読み込むローカルのファイルが _site にあるかを確かめる。上のリストに足し忘れたまま公開されるのを防ぐ
+      #   - index.html の src・href
+      #   - app.js の getJson(…) / fetch(…) に文字列（"…"・'…'・`…`）で書いたパス。${} で組み立てたものは対象外
+      #   - questions/index.json の files に登録した問題ファイル（app.js が名前を組み立てて読み込む）
+      # 外部 URL・ページ内リンクは対象外。?v=2 や #top などの後ろは外してファイル名だけを調べる
+      - name: 公開するファイルの足りないものを確認
+        run: |
+          refs() {
+            grep -oE '(src|href)="[^"]+"' _site/index.html | sed -E 's/^(src|href)="//; s/"$//'
+            grep -oE "(getJson|fetch)\(([\"'\`])[^\"'\`]+([\"'\`])" _site/app.js | sed -E "s/^[A-Za-z]+\([\"'\`]//; s/[\"'\`]\$//"
+            grep -oE '"file": *"[^"]+"' _site/questions/index.json | sed -E 's/.*"([^"]+)"$/questions\/\1/'
+          }
+          missing=0
+          for ref in $(refs | grep -vE '^([a-z]+:|//|#)|[$][{]' | sort -u); do
+            path="${ref%%[?#]*}"
+            if [ ! -e "_site/$path" ]; then
+              echo "::error::$path が公開するファイルに含まれていません"
+              missing=1
+            fi
+          done
+          exit $missing
+
+      - uses: actions/configure-pages@45bfe0192ca1faeb007ade9deae92b16b8254a0d # v6.0.0
+
+      - uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5.0.0
+        with:
+          path: _site
+
+      - id: deployment
+        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1

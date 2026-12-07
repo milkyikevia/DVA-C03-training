@@ -1,0 +1,192 @@
+[
+  {
+    "id": "ecr-001",
+    "domain": "deployment",
+    "services": [
+      "ECR"
+    ],
+    "type": "single",
+    "difficulty": 1,
+    "question": "CI がビルドのたびに ECR へイメージをプッシュしており、タグのない古いイメージが溜まってストレージ料金が増えている。手作業なしで整理するには、どうすればよいか。",
+    "choices": [
+      "ライフサイクルポリシーで、タグのないイメージを一定日数後に削除する",
+      "毎月、開発者がコンソールで古いイメージを確認して手動で削除する",
+      "イメージスキャンを有効にし、古いイメージを自動で検出して削除させる",
+      "リポジトリをパブリックにし、ストレージ料金がかからないようにする"
+    ],
+    "answer": [
+      0
+    ],
+    "explanation": "ECR のライフサイクルポリシーでは、タグの有無やタグのプレフィックス、プッシュからの日数、イメージ数などの条件で、イメージを自動的に削除できます。",
+    "references": [
+      "https://docs.aws.amazon.com/AmazonECR/latest/userguide/LifecyclePolicies.html"
+    ]
+  },
+  {
+    "id": "ecr-002",
+    "domain": "deployment",
+    "services": [
+      "ECR",
+      "ECS"
+    ],
+    "type": "single",
+    "difficulty": 2,
+    "question": "ECS のタスク定義でイメージを :latest タグで指定している。問題が起きたときに、どのビルドが動いているのか分からず、前のバージョンにも戻しにくい。改善策として最も適したものはどれか。",
+    "choices": [
+      "コミットハッシュなど一意なタグを付け、タグの上書きを禁止して、そのタグで指定する",
+      "引き続き :latest を使い、デプロイのたびにタスクを強制的に再起動して最新にする",
+      "ビルドのたびに別のリポジトリを作ってプッシュし、リポジトリ名でバージョンを区別する",
+      "イメージスキャンを継続スキャンに変更し、動いているイメージを特定できるようにする"
+    ],
+    "answer": [
+      0
+    ],
+    "explanation": "上書きされる :latest では、動いているイメージを特定できず、ロールバック先も指定できません。一意なタグを付け、タグのイミュータビリティで同じタグへの上書きを禁止すると、デプロイの再現性が保てます。イメージダイジェストで指定する方法もあります。",
+    "references": [
+      "https://docs.aws.amazon.com/AmazonECR/latest/userguide/image-tag-mutability.html"
+    ]
+  },
+  {
+    "id": "ecr-003",
+    "domain": "deployment",
+    "services": [
+      "ECR"
+    ],
+    "type": "single",
+    "difficulty": 1,
+    "question": "ローカルで作ったイメージを ECR のプライベートリポジトリにプッシュしたい。docker push の前に必要な手順として正しい組み合わせはどれか。",
+    "choices": [
+      "get-login-password で docker login し、リポジトリの URI を含むタグを付ける",
+      "IAM ユーザーのパスワードで docker login し、イメージ名はそのままでプッシュする",
+      "イメージを docker save で tar にして S3 にアップロードし、ECR に取り込ませる",
+      "リポジトリを一時的にパブリックにしてから、認証なしで docker push する"
+    ],
+    "answer": [
+      0
+    ],
+    "explanation": "ECR へのプッシュでは、IAM の認証情報から get-login-password で一時的な認証トークンを取得して docker login します。続いて、アカウント ID.dkr.ecr.リージョン.amazonaws.com/リポジトリ名:タグ の形でタグを付けてプッシュします。",
+    "references": [
+      "https://docs.aws.amazon.com/AmazonECR/latest/userguide/docker-push-ecr-image.html"
+    ]
+  },
+  {
+    "id": "ecs-001",
+    "domain": "security",
+    "services": [
+      "ECS",
+      "IAM"
+    ],
+    "type": "single",
+    "difficulty": 2,
+    "question": "Fargate で動くコンテナのアプリが DynamoDB を読み書きする。また、起動時には ECR からイメージを取得し、ログを CloudWatch Logs に送る。DynamoDB へのアクセス権限はどこに付けるべきか。",
+    "choices": [
+      "タスクロール（taskRoleArn）",
+      "タスク実行ロール（executionRoleArn）",
+      "ECS のサービスリンクロール",
+      "コンテナの環境変数に設定したアクセスキー"
+    ],
+    "answer": [
+      0
+    ],
+    "explanation": "タスクロールは、コンテナ内のアプリが AWS の API を呼ぶときに使うロールです。タスク実行ロールは、ECS エージェントがイメージの取得、ログの送信、シークレットの取得などに使うロールです。アプリの権限はタスクロールに付けます。",
+    "references": [
+      "https://docs.aws.amazon.com/AmazonECS/latest/developerguide/task-iam-roles.html"
+    ]
+  },
+  {
+    "id": "ecs-002",
+    "domain": "security",
+    "services": [
+      "ECS",
+      "Secrets Manager"
+    ],
+    "type": "single",
+    "difficulty": 2,
+    "question": "ECS タスクのコンテナに、データベースのパスワードを環境変数として渡したい。タスク定義に平文では書きたくない。どうすればよいか。",
+    "choices": [
+      "secrets で Secrets Manager の ARN を指定し、実行ロールに取得権限を与える",
+      "コンテナ定義の environment にパスワードを書き、タスク定義を KMS で暗号化する",
+      "Dockerfile の ENV にパスワードを書き、ECR のイメージを暗号化しておく",
+      "パスワードをイメージ内のファイルに保存し、起動時にアプリから読み込ませる"
+    ],
+    "answer": [
+      0
+    ],
+    "explanation": "コンテナ定義の secrets を使うと、タスクの起動時に Secrets Manager や Parameter Store から値を取得し、環境変数としてコンテナに渡せます。取得はタスク実行ロールで行うため、そのロールに読み取り権限（暗号化キーの復号権限も含む）が必要です。",
+    "references": [
+      "https://docs.aws.amazon.com/AmazonECS/latest/developerguide/specifying-sensitive-data.html"
+    ]
+  },
+  {
+    "id": "ecs-003",
+    "domain": "deployment",
+    "services": [
+      "ECS"
+    ],
+    "type": "single",
+    "difficulty": 3,
+    "question": "希望タスク数 4 の ECS サービスで、ローリング更新中も常に 4 タスク以上を稼働させたい。新しいタスクが起動に失敗し続けた場合は、自動で前のデプロイに戻したい。どう設定するか。",
+    "choices": [
+      "minimumHealthyPercent 100・maximumPercent 200 とし、サーキットブレーカーのロールバックを有効にする",
+      "minimumHealthyPercent 50・maximumPercent 100 とし、失敗したら手動で前のタスク定義のリビジョンを指定し直す",
+      "希望タスク数をいったん 0 にしてから、新しいタスク定義で 4 に戻して入れ替える",
+      "タスク定義の essential を false にし、起動に失敗したコンテナがあってもタスクを動かし続ける"
+    ],
+    "answer": [
+      0
+    ],
+    "explanation": "minimumHealthyPercent 100 で稼働中のタスクを減らさず、maximumPercent 200 で新旧のタスクを一時的に最大 8 つまで動かせます。デプロイサーキットブレーカーは、タスクが安定しないデプロイを失敗と判定し、ロールバックを有効にしていれば最後に成功したデプロイに戻します。",
+    "references": [
+      "https://docs.aws.amazon.com/AmazonECS/latest/developerguide/deployment-circuit-breaker.html"
+    ]
+  },
+  {
+    "id": "ecs-004",
+    "domain": "troubleshooting",
+    "services": [
+      "ECS",
+      "ECR",
+      "IAM"
+    ],
+    "type": "single",
+    "difficulty": 2,
+    "question": "Fargate のタスクが起動直後に停止し続ける。停止理由に CannotPullContainerError と表示されている。最も可能性の高い原因はどれか。",
+    "choices": [
+      "タスク実行ロールに ECR の権限がないか、ECR へのネットワーク経路が足りない",
+      "タスクロールに DynamoDB の権限がなく、アプリの起動処理が失敗している",
+      "コンテナのアプリにメモリリークがあり、起動直後にメモリ上限に達している",
+      "サービスの希望タスク数が多すぎて、Fargate のキャパシティが足りない"
+    ],
+    "answer": [
+      0
+    ],
+    "explanation": "CannotPullContainerError は、イメージを取得できなかったことを示します。イメージの取得はタスク実行ロールの権限で行われ、プライベートサブネットでは NAT ゲートウェイか ECR・S3 などの VPC エンドポイントが必要です。イメージ名やタグの誤りも確認します。停止理由はコンソールや DescribeTasks で確認できます。",
+    "references": [
+      "https://docs.aws.amazon.com/AmazonECS/latest/developerguide/task_cannot_pull_image.html",
+      "https://docs.aws.amazon.com/AmazonECS/latest/developerguide/stopped-task-errors.html"
+    ]
+  },
+  {
+    "id": "eks-001",
+    "domain": "troubleshooting",
+    "services": [
+      "EKS"
+    ],
+    "type": "single",
+    "difficulty": 2,
+    "question": "EKS で動かしているアプリは起動に 30 秒ほどかかる。ローリング更新のたびに、起動途中のポッドにリクエストが送られてエラーになる。準備ができたポッドだけにトラフィックを送るには、何を設定するか。",
+    "choices": [
+      "readinessProbe（レディネスプローブ）",
+      "livenessProbe（ライブネスプローブ）だけ",
+      "ポッドのメモリ上限を増やす",
+      "レプリカ数を 1 にする"
+    ],
+    "answer": [
+      0
+    ],
+    "explanation": "レディネスプローブが成功するまで、ポッドはサービスの転送先に加えられません。ライブネスプローブはコンテナが動き続けているかを確かめ、失敗すると再起動するためのものです。起動が遅い場合はスタートアッププローブも使えます。",
+    "references": [
+      "https://docs.aws.amazon.com/eks/latest/best-practices/application.html"
+    ]
+  }
+]

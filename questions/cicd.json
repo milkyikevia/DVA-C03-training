@@ -1,0 +1,311 @@
+[
+  {
+    "id": "codebuild-001",
+    "domain": "deployment",
+    "services": [
+      "CodeBuild",
+      "Parameter Store"
+    ],
+    "type": "single",
+    "difficulty": 2,
+    "question": "CodeBuild のビルド中に、外部のパッケージレジストリへのアクセストークンを使う。トークンを buildspec.yml やリポジトリに平文で置きたくない。どうすればよいか。",
+    "choices": [
+      "トークンを Secrets Manager などに保存し、buildspec.yml の env で参照する",
+      "buildspec.yml の env.variables にトークンを書き、リポジトリを非公開にする",
+      "トークンをソースコードのコメントに書き、ビルド時に読み取る",
+      "ビルドのたびに開発者がコンソールからトークンを手入力する"
+    ],
+    "answer": [
+      0
+    ],
+    "explanation": "buildspec.yml の env では、parameter-store や secrets-manager を使って、ビルド時に値を環境変数として取得できます。CodeBuild のサービスロールに、そのパラメータやシークレットを読む権限を与えます。",
+    "references": [
+      "https://docs.aws.amazon.com/codebuild/latest/userguide/build-spec-ref.html"
+    ]
+  },
+  {
+    "id": "codebuild-002",
+    "domain": "deployment",
+    "services": [
+      "CodeBuild"
+    ],
+    "type": "single",
+    "difficulty": 1,
+    "question": "CodeBuild で実行している単体テストの結果を、ビルドごとに合格数・失敗数や失敗したテスト名として一覧で確認し、推移も見たい。何を使うか。",
+    "choices": [
+      "buildspec.yml の reports で結果ファイルを指定し、レポートグループで見る",
+      "テスト結果を毎回メールで送り、受信したメールで推移を確認する",
+      "ビルドのログを CloudWatch Logs Insights で検索し、手作業で集計する",
+      "CodeBuild のキャッシュを有効にし、前回のテスト結果を残しておく"
+    ],
+    "answer": [
+      0
+    ],
+    "explanation": "CodeBuild のテストレポートでは、buildspec.yml の reports にテスト結果のファイルを指定すると、ビルドごとの結果がレポートグループに集計されます。コードカバレッジのレポートも作れます。",
+    "references": [
+      "https://docs.aws.amazon.com/codebuild/latest/userguide/test-reporting.html"
+    ]
+  },
+  {
+    "id": "codebuild-003",
+    "domain": "troubleshooting",
+    "services": [
+      "CodeBuild"
+    ],
+    "type": "single",
+    "difficulty": 1,
+    "question": "CodeBuild のビルドで、毎回数百 MB の依存パッケージをダウンロードするため、ビルドに時間がかかる。どう改善するか。",
+    "choices": [
+      "ビルドのキャッシュを有効にし、依存関係のディレクトリを指定する",
+      "ビルドのタイムアウトを延ばし、ダウンロードの完了を待てるようにする",
+      "毎回新しいビルドプロジェクトを作り、ビルド環境をきれいに保つ",
+      "依存パッケージをソースコードと一緒にリポジトリにコミットする"
+    ],
+    "answer": [
+      0
+    ],
+    "explanation": "CodeBuild のキャッシュを使うと、依存関係などのファイルをビルド間で再利用でき、ダウンロードの時間を減らせます。S3 キャッシュは複数のビルドホストで共有でき、ローカルキャッシュはビルドホスト上で再利用されます。",
+    "references": [
+      "https://docs.aws.amazon.com/codebuild/latest/userguide/build-caching.html"
+    ]
+  },
+  {
+    "id": "codedeploy-001",
+    "domain": "deployment",
+    "services": [
+      "CodeDeploy",
+      "Lambda"
+    ],
+    "type": "single",
+    "difficulty": 2,
+    "question": "Lambda 関数の新バージョンを CodeDeploy でデプロイする。まずトラフィックの 10% を新バージョンに流し、10 分後に問題がなければ残りを一度に切り替えたい。どのデプロイ設定を使うか。",
+    "choices": [
+      "CodeDeployDefault.LambdaLinear10PercentEvery10Minutes",
+      "CodeDeployDefault.LambdaCanary10Percent10Minutes",
+      "CodeDeployDefault.LambdaAllAtOnce",
+      "CodeDeployDefault.OneAtATime"
+    ],
+    "answer": [
+      1
+    ],
+    "explanation": "Canary は 2 段階（最初に一部、指定時間後に残り全部）でトラフィックを移します。Linear は一定の割合ずつ均等な間隔で増やします。OneAtATime は EC2 / オンプレミス向けの設定です。",
+    "references": [
+      "https://docs.aws.amazon.com/codedeploy/latest/userguide/deployment-configurations.html"
+    ]
+  },
+  {
+    "id": "codedeploy-002",
+    "domain": "deployment",
+    "services": [
+      "CodeDeploy",
+      "EC2"
+    ],
+    "type": "single",
+    "difficulty": 2,
+    "question": "EC2 へのインプレースデプロイで、新しいファイルをコピーした後、アプリを起動する前に設定ファイルの権限を変更するスクリプトを実行したい。appspec.yml のどのフックに指定するか。",
+    "choices": [
+      "AfterInstall",
+      "BeforeInstall",
+      "ApplicationStop",
+      "ValidateService"
+    ],
+    "answer": [
+      0
+    ],
+    "explanation": "EC2 / オンプレミスのフックは、ApplicationStop → BeforeInstall → (Install) → AfterInstall → ApplicationStart → ValidateService の順に実行されます。ファイルのコピー（Install）の後、起動の前に行う処理は AfterInstall に書きます。",
+    "references": [
+      "https://docs.aws.amazon.com/codedeploy/latest/userguide/reference-appspec-file-structure-hooks.html"
+    ]
+  },
+  {
+    "id": "codedeploy-003",
+    "domain": "deployment",
+    "services": [
+      "CodeDeploy",
+      "CloudWatch"
+    ],
+    "type": "single",
+    "difficulty": 2,
+    "question": "CodeDeploy のデプロイ中に、アプリの 5xx エラー率が上がったら、自動で前のリビジョンに戻したい。どう設定するか。",
+    "choices": [
+      "デプロイグループで、CloudWatch アラームによる自動ロールバックを有効にする",
+      "デプロイ設定を AllAtOnce にし、問題が起きたらすぐ全体を戻せるようにする",
+      "appspec.yml の ApplicationStop フックで、前のリビジョンをコピーし直す",
+      "CodePipeline に手動承認アクションを追加し、エラー率を人が確認する"
+    ],
+    "answer": [
+      0
+    ],
+    "explanation": "デプロイグループでは、デプロイが失敗したときや、関連付けた CloudWatch アラームがしきい値を超えたときに、最後に成功したリビジョンへ自動でロールバックするよう設定できます。",
+    "references": [
+      "https://docs.aws.amazon.com/codedeploy/latest/userguide/deployments-rollback-and-redeploy.html"
+    ]
+  },
+  {
+    "id": "codedeploy-004",
+    "domain": "deployment",
+    "services": [
+      "CodeDeploy",
+      "ECS",
+      "ELB"
+    ],
+    "type": "single",
+    "difficulty": 3,
+    "question": "CodeDeploy で ECS サービスを Blue/Green デプロイしている。本番のトラフィックを切り替える前に、新しいタスクセットに対して自動テストを実行したい。どう構成するか。",
+    "choices": [
+      "テスト用リスナーを設定し、AfterAllowTestTraffic フックで検証する",
+      "BeforeInstall フックで、本番のリスナーにテスト用のトラフィックを流す",
+      "デプロイ設定を AllAtOnce にし、切り替えた後に本番でテストする",
+      "ECS サービスの希望タスク数を 0 にしてから、新しいタスクをテストする"
+    ],
+    "answer": [
+      0
+    ],
+    "explanation": "ECS の Blue/Green デプロイでは、テスト用リスナーを設定すると、本番トラフィックを切り替える前に新しいタスクセット（Green）へテストトラフィックを流せます。AfterAllowTestTraffic フックで検証用の Lambda 関数を実行し、失敗すればロールバックできます。",
+    "references": [
+      "https://docs.aws.amazon.com/codedeploy/latest/userguide/deployment-steps-ecs.html",
+      "https://docs.aws.amazon.com/codedeploy/latest/userguide/reference-appspec-file-structure-hooks.html"
+    ]
+  },
+  {
+    "id": "codedeploy-005",
+    "domain": "deployment",
+    "services": [
+      "CodeDeploy",
+      "Lambda"
+    ],
+    "type": "single",
+    "difficulty": 2,
+    "question": "Lambda 関数を CodeDeploy でデプロイする。新しいバージョンにトラフィックを移す前に、テスト用のリクエストを送って正常に動くかを確かめたい。appspec のどのフックを使うか。",
+    "choices": [
+      "BeforeAllowTraffic",
+      "AfterInstall",
+      "ApplicationStart",
+      "ValidateService"
+    ],
+    "answer": [
+      0
+    ],
+    "explanation": "Lambda のデプロイで使えるフックは BeforeAllowTraffic と AfterAllowTraffic です。トラフィックを移す前の検証は BeforeAllowTraffic で行います。検証用の関数は、結果を PutLifecycleEventHookExecutionStatus で CodeDeploy に報告します。AfterInstall などは EC2 / オンプレミス用のフックです。",
+    "references": [
+      "https://docs.aws.amazon.com/codedeploy/latest/userguide/reference-appspec-file-structure-hooks.html"
+    ]
+  },
+  {
+    "id": "codedeploy-006",
+    "domain": "troubleshooting",
+    "services": [
+      "CodeDeploy",
+      "EC2"
+    ],
+    "type": "single",
+    "difficulty": 2,
+    "question": "EC2 へのインプレースデプロイが AfterInstall フックで失敗した。スクリプトが出したエラーの詳細を確認したい。どこを見るのが最も直接的か。",
+    "choices": [
+      "インスタンス上の CodeDeploy エージェントのデプロイログ",
+      "CloudTrail のイベント履歴に記録された CodeDeploy の API 呼び出し",
+      "デプロイ用の S3 バケットのサーバーアクセスログ",
+      "インスタンスのサブネットの VPC フローログ"
+    ],
+    "answer": [
+      0
+    ],
+    "explanation": "EC2 / オンプレミスのデプロイでは、ライフサイクルフックのスクリプトの出力が、インスタンス上のデプロイログに記録されます。コンソールのデプロイの詳細でも、失敗したイベントのログの一部を確認できます。CloudWatch エージェントでログを CloudWatch Logs に送っておくと、まとめて調べられます。",
+    "references": [
+      "https://docs.aws.amazon.com/codedeploy/latest/userguide/deployments-view-logs.html"
+    ]
+  },
+  {
+    "id": "codepipeline-001",
+    "domain": "deployment",
+    "services": [
+      "CodePipeline",
+      "SNS"
+    ],
+    "type": "single",
+    "difficulty": 1,
+    "question": "CodePipeline で、ステージング環境へのデプロイが終わった後、本番環境へデプロイする前に、リリース責任者が確認して承認するまで止めたい。何を追加するか。",
+    "choices": [
+      "本番デプロイの前に手動承認アクションを追加し、SNS で責任者に通知する",
+      "CodeBuild のビルド時間を延ばし、その間に責任者が確認する",
+      "本番用に別のパイプラインを作り、責任者が毎回手動で開始する",
+      "ステージング用のデプロイ設定を AllAtOnce にして早く終わらせる"
+    ],
+    "answer": [
+      0
+    ],
+    "explanation": "手動承認アクションを置くと、承認または却下されるまでパイプラインがその段階で止まります。SNS トピックを指定すれば、承認者に通知できます。",
+    "references": [
+      "https://docs.aws.amazon.com/codepipeline/latest/userguide/approvals.html"
+    ]
+  },
+  {
+    "id": "codepipeline-002",
+    "domain": "deployment",
+    "services": [
+      "CodePipeline"
+    ],
+    "type": "single",
+    "difficulty": 2,
+    "question": "main ブランチへのプッシュのたびではなく、v1.2.0 のようなリリース用の Git タグが付いたときだけ本番パイプラインを実行したい。CodePipeline でどう設定するか。",
+    "choices": [
+      "トリガーで、プッシュイベントを Git タグでフィルタリングする",
+      "手動承認アクションをすべてのステージに入れ、タグがあるか人が確認する",
+      "CodeBuild のタイムアウトを短くし、タグのないビルドを途中で止める",
+      "パイプラインを毎日決まった時刻に実行し、タグの有無で処理を分ける"
+    ],
+    "answer": [
+      0
+    ],
+    "explanation": "CodePipeline（V2 タイプのパイプライン）のトリガーでは、プッシュイベントをブランチ・ファイルパス・Git タグで、プルリクエストイベントをブランチなどでフィルタリングできます。タグでリリースを表すと、どのコミットをリリースしたかも明確になります。",
+    "references": [
+      "https://docs.aws.amazon.com/codepipeline/latest/userguide/pipelines-filter.html"
+    ]
+  },
+  {
+    "id": "codeartifact-001",
+    "domain": "deployment",
+    "services": [
+      "CodeArtifact"
+    ],
+    "type": "single",
+    "difficulty": 2,
+    "question": "社内の npm パッケージを安全に共有したい。また、公開 npm レジストリのパッケージも同じエンドポイント経由で取得し、取得したものを社内に保存しておきたい。CodeArtifact でどう構成するか。",
+    "choices": [
+      "外部接続を持つリポジトリを、社内用リポジトリのアップストリームにする",
+      "公開 npm レジストリのパッケージをすべて S3 にコピーし、社内から参照する",
+      "社内パッケージも公開 npm レジストリに公開し、1 か所から取得する",
+      "CodeBuild のキャッシュに社内パッケージを保存し、全員で共有する"
+    ],
+    "answer": [
+      0
+    ],
+    "explanation": "CodeArtifact のリポジトリは、外部接続で公開レジストリにつなげられ、アップストリームとして別のリポジトリを参照できます。開発者は 1 つのエンドポイントで社内と公開の両方のパッケージを取得でき、取得したパッケージは CodeArtifact に保存されます。",
+    "references": [
+      "https://docs.aws.amazon.com/codeartifact/latest/ug/repos-upstream.html"
+    ]
+  },
+  {
+    "id": "amplify-001",
+    "domain": "deployment",
+    "services": [
+      "Amplify"
+    ],
+    "type": "single",
+    "difficulty": 1,
+    "question": "Amplify Hosting で Web アプリを公開している。開発中の機能ブランチごとに、別々の URL で動作確認できる環境を自動で用意したい。どうすればよいか。",
+    "choices": [
+      "Amplify のブランチデプロイを使う",
+      "ブランチごとに別の AWS アカウントを作り、それぞれに手動でデプロイする",
+      "本番環境に直接デプロイしてから、機能ごとに動作を確認する",
+      "CloudFront のキャッシュを無効にし、最新のブランチを常に表示する"
+    ],
+    "answer": [
+      0
+    ],
+    "explanation": "Amplify Hosting は Git のブランチと連携し、接続したブランチごとにビルド・デプロイして、個別の URL を持つ環境を作れます。パターンに一致するブランチを自動で接続したり、プルリクエストごとのプレビューを作ったりもできます。",
+    "references": [
+      "https://docs.aws.amazon.com/amplify/latest/userguide/multi-environments.html"
+    ]
+  }
+]
