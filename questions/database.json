@@ -1,0 +1,376 @@
+[
+  {
+    "id": "dynamodb-001",
+    "domain": "development",
+    "services": [
+      "DynamoDB"
+    ],
+    "type": "single",
+    "difficulty": 1,
+    "question": "注文テーブル（パーティションキー: orderId）から、特定の customerId の注文一覧を高い頻度で取得したい。テーブル全体を読む処理は避けたい。最も適切な方法はどれか。",
+    "choices": [
+      "Scan に FilterExpression で customerId を指定し、必要な項目だけを返す",
+      "customerId をパーティションキーにした GSI を作成して Query する",
+      "テーブルの読み込みキャパシティを増やし、Scan を高速に終わらせる",
+      "orderId をソートキーにしたローカルセカンダリインデックス（LSI）を後から追加する"
+    ],
+    "answer": [
+      1
+    ],
+    "explanation": "キー以外の属性で効率よく検索するには、その属性をキーにした GSI を作って Query します。Scan はフィルター前に全項目を読むため、キャパシティを消費し続けます。LSI はテーブルと同じパーティションキーしか使えず、テーブル作成時にしか定義できません。",
+    "references": [
+      "https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/GSI.html"
+    ]
+  },
+  {
+    "id": "dynamodb-002",
+    "domain": "development",
+    "services": [
+      "DynamoDB"
+    ],
+    "type": "single",
+    "difficulty": 2,
+    "question": "グローバルセカンダリインデックス（GSI）に対する Query で使える読み込み整合性はどれか。",
+    "choices": [
+      "強力な整合性のある読み込みのみ",
+      "結果整合性のある読み込みのみ",
+      "強力な整合性・結果整合性のどちらも指定できる",
+      "トランザクション読み込みのみ"
+    ],
+    "answer": [
+      1
+    ],
+    "explanation": "GSI はテーブルから非同期に更新されるため、結果整合性のある読み込みだけがサポートされます。GSI に ConsistentRead=true を指定するとエラーになります。強力な整合性が必要な場合は、テーブルそのものか LSI を読みます。",
+    "references": [
+      "https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/HowItWorks.ReadConsistency.html"
+    ]
+  },
+  {
+    "id": "dynamodb-003",
+    "domain": "development",
+    "services": [
+      "DynamoDB"
+    ],
+    "type": "single",
+    "difficulty": 2,
+    "question": "プロビジョンドキャパシティモードのテーブルで、1 項目 6 KB のデータを強力な整合性のある読み込みで毎秒 10 回読みたい。必要な読み込みキャパシティユニット（RCU）はいくつか。",
+    "choices": [
+      "10",
+      "15",
+      "20",
+      "30"
+    ],
+    "answer": [
+      2
+    ],
+    "explanation": "1 RCU は、4 KB までの項目を強力な整合性で毎秒 1 回読めます。6 KB は 4 KB 単位に切り上げて 2 単位なので、2 × 10 = 20 RCU です。結果整合性なら半分の 10 RCU で済みます。",
+    "references": [
+      "https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/provisioned-capacity-mode.html"
+    ]
+  },
+  {
+    "id": "dynamodb-004",
+    "domain": "development",
+    "services": [
+      "DynamoDB"
+    ],
+    "type": "single",
+    "difficulty": 2,
+    "question": "1 項目 2.5 KB のデータを毎秒 8 回書き込む。トランザクションは使わない。必要な書き込みキャパシティユニット（WCU）はいくつか。",
+    "choices": [
+      "16",
+      "20",
+      "24",
+      "40"
+    ],
+    "answer": [
+      2
+    ],
+    "explanation": "1 WCU は 1 KB までの項目を毎秒 1 回書き込めます。2.5 KB は 1 KB 単位に切り上げて 3 単位なので、3 × 8 = 24 WCU です。トランザクション書き込みでは、この 2 倍が必要になります。",
+    "references": [
+      "https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/provisioned-capacity-mode.html"
+    ]
+  },
+  {
+    "id": "dynamodb-005",
+    "domain": "troubleshooting",
+    "services": [
+      "DynamoDB"
+    ],
+    "type": "single",
+    "difficulty": 2,
+    "question": "センサーの計測値を保存するテーブルのパーティションキーを「日付（YYYYMMDD）」にしたところ、テーブル全体のキャパシティには余裕があるのに書き込みがスロットリングされる。最も適切な対策はどれか。",
+    "choices": [
+      "テーブルにグローバルセカンダリインデックスを追加し、書き込みを分散させる",
+      "パーティションキーにサフィックスを付けて、書き込みを分散させる",
+      "強力な整合性のある読み込みに変更し、パーティションの負荷を下げる",
+      "Scan の並列数を増やし、パーティションごとの処理を速くする"
+    ],
+    "answer": [
+      1
+    ],
+    "explanation": "同じ日付の書き込みがすべて同じパーティションキーに集中し、ホットパーティションになっています。値の種類が多い（カーディナリティの高い）キーを選ぶか、サフィックスを付けて書き込みを分散させます（ライトシャーディング）。",
+    "references": [
+      "https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/bp-partition-key-sharding.html"
+    ]
+  },
+  {
+    "id": "dynamodb-006",
+    "domain": "development",
+    "services": [
+      "DynamoDB"
+    ],
+    "type": "multi",
+    "difficulty": 2,
+    "question": "ログインセッションを DynamoDB に保存し、有効期限が切れた項目を TTL で自動削除したい。TTL の説明として正しいものを 2 つ選べ。",
+    "choices": [
+      "TTL に使う属性には、有効期限を UNIX エポック秒で表した数値型の値を入れる",
+      "期限切れ項目の TTL による削除は、書き込みキャパシティを消費しない",
+      "期限を過ぎた瞬間に項目は必ず削除されるため、読み込み時の期限チェックは不要である",
+      "TTL に使う属性には、ISO 8601 形式の文字列を入れる",
+      "TTL で削除された項目は DynamoDB Streams に記録されない"
+    ],
+    "answer": [
+      0,
+      1
+    ],
+    "explanation": "TTL 属性は数値型のエポック秒です。期限切れ項目は通常数日以内に削除され、その削除は WCU を消費しません。削除までは読み込み結果に含まれることがあるので、アプリ側で期限を確認するか、フィルター式で除きます。TTL による削除も Streams にサービスによる削除として記録されます。",
+    "references": [
+      "https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/TTL.html"
+    ]
+  },
+  {
+    "id": "dynamodb-007",
+    "domain": "development",
+    "services": [
+      "DynamoDB"
+    ],
+    "type": "single",
+    "difficulty": 2,
+    "question": "ポイント交換アプリで、ユーザー A の残高を減らす更新と、ユーザー B の残高を増やす更新を、両方成功するか両方失敗するかのどちらかにしたい。使うべき API はどれか。",
+    "choices": [
+      "BatchWriteItem",
+      "TransactWriteItems",
+      "UpdateItem を 2 回連続で呼ぶ",
+      "PutItem に ReturnValues を指定する"
+    ],
+    "answer": [
+      1
+    ],
+    "explanation": "TransactWriteItems は複数の書き込みを all-or-nothing で実行し、条件式も組み合わせられます。BatchWriteItem は一部だけ失敗することがあり、失敗分は UnprocessedItems として返るため、原子性はありません。",
+    "references": [
+      "https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/transaction-apis.html"
+    ]
+  },
+  {
+    "id": "dynamodb-008",
+    "domain": "troubleshooting",
+    "services": [
+      "DynamoDB"
+    ],
+    "type": "single",
+    "difficulty": 2,
+    "question": "Query の結果に、条件に合うはずの項目の一部しか含まれていない。レスポンスには LastEvaluatedKey が含まれている。原因と対処として正しいものはどれか。",
+    "choices": [
+      "結果整合性のため。ConsistentRead を true にして同じ Query を再実行する",
+      "1 MB の上限に達したため。LastEvaluatedKey を使って続きを取得する",
+      "パーティションが過負荷のため。指数バックオフで同じ Query を再実行する",
+      "インデックスが壊れているため。GSI を削除して同じ定義で作り直す"
+    ],
+    "answer": [
+      1
+    ],
+    "explanation": "Query と Scan は 1 回に最大 1 MB までしか読みません。LastEvaluatedKey が返ってきたら、それを次のリクエストの ExclusiveStartKey に指定し、LastEvaluatedKey が返らなくなるまで繰り返します。AWS SDK のページネーターを使うと簡単です。",
+    "references": [
+      "https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/Query.Pagination.html"
+    ]
+  },
+  {
+    "id": "dynamodb-009",
+    "domain": "troubleshooting",
+    "services": [
+      "DynamoDB",
+      "DAX"
+    ],
+    "type": "single",
+    "difficulty": 2,
+    "question": "読み込みが非常に多い商品カタログで、DynamoDB の読み込みをマイクロ秒単位まで速くしたい。アプリのコード変更はできるだけ少なくしたい。最も適したものはどれか。",
+    "choices": [
+      "DAX を導入し、DynamoDB クライアントを API 互換の DAX クライアントに置き換える",
+      "ElastiCache を導入し、キャッシュの読み書きロジックを自前で実装する",
+      "グローバルテーブルで別リージョンにレプリカを作り、読み込みを分散する",
+      "オンデマンドキャパシティモードに切り替え、読み込みを自動で高速化する"
+    ],
+    "answer": [
+      0
+    ],
+    "explanation": "DAX は DynamoDB 専用のインメモリキャッシュで、DynamoDB と互換性のある API を持つため、クライアントの差し替えだけで導入できます。ElastiCache でも高速化できますが、キャッシュの読み書きをアプリ側で実装する必要があります。",
+    "references": [
+      "https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/DAX.html"
+    ]
+  },
+  {
+    "id": "dynamodb-010",
+    "domain": "development",
+    "services": [
+      "DynamoDB",
+      "Lambda"
+    ],
+    "type": "single",
+    "difficulty": 1,
+    "question": "会員テーブルの項目が更新されたら、更新前と更新後の値を比べて、変更内容を監査ログに書き込みたい。最も適した構成はどれか。",
+    "choices": [
+      "Streams を NEW_AND_OLD_IMAGES で有効にし、Lambda で変更前後の値を比較する",
+      "Streams を KEYS_ONLY で有効にし、Lambda で変更前後の値を取得する",
+      "EventBridge Scheduler で 1 分ごとにテーブルを Scan して差分を比較する",
+      "テーブルの PITR を有効にし、復元したテーブルと定期的に比較する"
+    ],
+    "answer": [
+      0
+    ],
+    "explanation": "DynamoDB Streams は項目の変更を時系列で 24 時間保持します。更新前後の値が必要なら NEW_AND_OLD_IMAGES を選びます。KEYS_ONLY ではキー属性しか記録されません。",
+    "references": [
+      "https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/Streams.html"
+    ]
+  },
+  {
+    "id": "dynamodb-011",
+    "domain": "security",
+    "services": [
+      "DynamoDB",
+      "IAM",
+      "Cognito"
+    ],
+    "type": "single",
+    "difficulty": 3,
+    "question": "モバイルアプリが Cognito ID プールの一時的な認証情報で DynamoDB に直接アクセスする。各ユーザーには、パーティションキーが自分の ID の項目だけを読み書きさせたい。IAM ポリシーで使う条件キーはどれか。",
+    "choices": [
+      "dynamodb:Attributes",
+      "dynamodb:LeadingKeys",
+      "aws:SourceIp",
+      "dynamodb:Select"
+    ],
+    "answer": [
+      1
+    ],
+    "explanation": "dynamodb:LeadingKeys はパーティションキーの値を条件にできます。値に ${cognito-identity.amazonaws.com:sub} などのポリシー変数を使うと、ユーザーごとに自分の項目だけへのアクセスに制限できます（きめ細かなアクセス制御）。dynamodb:Attributes は属性（列）単位の制限に使います。",
+    "references": [
+      "https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/specifying-conditions.html"
+    ]
+  },
+  {
+    "id": "dynamodb-012",
+    "domain": "development",
+    "services": [
+      "DynamoDB"
+    ],
+    "type": "single",
+    "difficulty": 2,
+    "question": "在庫管理アプリで、2 人の担当者がほぼ同時に同じ商品を読み込んで更新すると、先に保存した側の変更が上書きされて消えてしまう。DynamoDB でこれを防ぐ方法はどれか。",
+    "choices": [
+      "version 属性を持たせ、条件式で読み込み時と同じ version のときだけ更新する",
+      "読み込みを強力な整合性にし、最新の値を読んでから更新する",
+      "BatchWriteItem でまとめて更新し、同時に書き込まれないようにする",
+      "テーブルをオンデマンドキャパシティモードにし、書き込みの競合が起きないようにする"
+    ],
+    "answer": [
+      0
+    ],
+    "explanation": "楽観的ロックでは、更新の条件に「読み込んだときのバージョンのままであること」を指定し、同時に version を増やします。他の人が先に更新していれば ConditionalCheckFailedException になるので、最新の値を読み直してやり直します。",
+    "references": [
+      "https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/Expressions.ConditionExpressions.html"
+    ]
+  },
+  {
+    "id": "dynamodb-013",
+    "domain": "development",
+    "services": [
+      "DynamoDB"
+    ],
+    "type": "single",
+    "difficulty": 1,
+    "question": "注文テーブルのパーティションキーは customerId、ソートキーは orderDate（ISO 8601 形式の文字列）。ある顧客の 2026 年 4 月の注文だけを取得したい。最も効率のよい方法はどれか。",
+    "choices": [
+      "Query で customerId を指定し、キー条件式で orderDate BETWEEN を指定する",
+      "Scan で customerId と orderDate を FilterExpression に指定する",
+      "Query で customerId だけを指定し、アプリで 4 月分に絞り込む",
+      "GetItem を日付ごとに 30 回呼び出す"
+    ],
+    "answer": [
+      0
+    ],
+    "explanation": "キー条件式では、パーティションキーの一致に加えて、ソートキーに BETWEEN や begins_with などの条件を指定でき、該当範囲の項目だけを読みます。ISO 8601 の文字列は辞書順が時系列順になるので、範囲指定に向いています。",
+    "references": [
+      "https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/Query.KeyConditionExpressions.html"
+    ]
+  },
+  {
+    "id": "dynamodb-014",
+    "domain": "development",
+    "services": [
+      "DynamoDB"
+    ],
+    "type": "single",
+    "difficulty": 2,
+    "question": "Query に FilterExpression を付けて、返ってくる項目を 10 件程度に絞っている。それなのに消費される読み込みキャパシティが大きい。理由として正しいものはどれか。",
+    "choices": [
+      "フィルター前に読み込んだ項目の分だけキャパシティを消費するため",
+      "フィルター式を使うと、強力な整合性で読み込まれて消費量が 2 倍になるため",
+      "フィルター式を使うと、Query が自動的に Scan に切り替わって全件を読むため",
+      "返された項目のサイズに加えて、フィルター式の評価にも課金されるため"
+    ],
+    "answer": [
+      0
+    ],
+    "explanation": "FilterExpression は、Query がキー条件で読み込んだ後、結果を返す前に適用されます。そのため、消費するキャパシティはフィルターの有無で変わりません。よく使う絞り込み条件は、キー（ソートキーやインデックス）で表現できるよう設計します。",
+    "references": [
+      "https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/Query.FilterExpression.html"
+    ]
+  },
+  {
+    "id": "dynamodb-015",
+    "domain": "troubleshooting",
+    "services": [
+      "DynamoDB"
+    ],
+    "type": "single",
+    "difficulty": 2,
+    "question": "キャンペーンのたびに読み書きが予測できないほど急増し、プロビジョンドキャパシティのテーブルで ProvisionedThroughputExceededException が多発する。普段のトラフィックは少ない。運用の手間を減らす対策として最も適切なものはどれか。",
+    "choices": [
+      "テーブルをオンデマンドキャパシティモードに切り替える",
+      "テーブルにローカルセカンダリインデックスを追加して負荷を分散する",
+      "強力な整合性のある読み込みに変え、再試行の回数を減らす",
+      "項目サイズを大きくし、リクエストの回数を減らす"
+    ],
+    "answer": [
+      0
+    ],
+    "explanation": "オンデマンドキャパシティモードでは、キャパシティを事前に決める必要がなく、リクエストに応じて自動でスケールし、使った分だけ課金されます。予測しにくい急増があるワークロードに向いています。SDK は ProvisionedThroughputExceededException を指数バックオフで自動再試行します。",
+    "references": [
+      "https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/on-demand-capacity-mode.html"
+    ]
+  },
+  {
+    "id": "elasticache-001",
+    "domain": "troubleshooting",
+    "services": [
+      "ElastiCache"
+    ],
+    "type": "single",
+    "difficulty": 2,
+    "question": "RDS の前に ElastiCache を置き、キャッシュになければ DB から読んでキャッシュに入れる方式（遅延読み込み）にした。DB の値を更新しても、古い値がしばらく返されることがある。データをなるべく新しく保つ対策として適切なものはどれか。",
+    "choices": [
+      "書き込み時にキャッシュも更新するか、キャッシュに TTL を設定する",
+      "キャッシュノードの数を増やし、古いデータが残る時間を短くする",
+      "キャッシュのエンジンを Memcached に変え、DB の変更と自動で同期させる",
+      "読み込みのたびにキャッシュ全体を削除し、常に DB から読み直す"
+    ],
+    "answer": [
+      0
+    ],
+    "explanation": "遅延読み込みは必要なデータだけをキャッシュできますが、DB の更新がキャッシュに反映されず古くなることがあります。ライトスルーは書き込み時にキャッシュも更新するため新しく保てますが、使われないデータもキャッシュされます。両方を組み合わせ、TTL で古いデータを自動的に期限切れにするのが一般的です。",
+    "references": [
+      "https://docs.aws.amazon.com/AmazonElastiCache/latest/dg/Strategies.html"
+    ]
+  }
+]

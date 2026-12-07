@@ -1,0 +1,183 @@
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>DVA 修行場</title>
+  <meta name="description" content="AWS Developer Associate 向けオリジナル問題の練習アプリ">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; connect-src 'self'; img-src 'self'; base-uri 'none'; form-action 'none'">
+  <meta name="referrer" content="no-referrer">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <div class="bg-lines" aria-hidden="true"></div>
+  <div class="flash" id="flash" aria-hidden="true"></div>
+
+  <!-- ボス登場演出 -->
+  <div class="boss-intro" id="boss-intro" role="dialog" aria-modal="true" aria-labelledby="intro-name" hidden>
+    <div class="intro-stripe intro-stripe-top" aria-hidden="true"><span>WARNING　強敵出現　WARNING　強敵出現　WARNING　強敵出現　WARNING</span></div>
+    <div class="intro-body">
+      <p class="intro-label">ボス戦</p>
+      <div class="intro-icon" id="intro-icon"></div>
+      <h2 class="intro-name" id="intro-name"></h2>
+      <p class="intro-line" id="intro-line"></p>
+      <p class="intro-meta" id="intro-meta"></p>
+      <button class="btn btn-power intro-start" id="intro-start" type="button">戦闘開始！</button>
+      <p class="intro-hint">Enter でも開始</p>
+    </div>
+    <div class="intro-stripe intro-stripe-bottom" aria-hidden="true"><span>WARNING　強敵出現　WARNING　強敵出現　WARNING　強敵出現　WARNING</span></div>
+  </div>
+
+  <header class="topbar">
+    <h1 class="logo">DVA<span>修行場</span></h1>
+    <div class="power-meter">
+      <span class="power-label">戦闘力</span>
+      <span class="power-value" id="power">0</span>
+    </div>
+  </header>
+
+  <main>
+    <!-- スクリーンリーダーに解答の結果を読み上げるための領域（画面には表示しない） -->
+    <p class="sr-only" id="announce" role="status"></p>
+
+    <!-- 開始画面 -->
+    <div id="screen-start" class="screen">
+      <section class="card">
+        <h2 class="title-burst">修行を始める</h2>
+        <p class="sub" id="bank-info">問題を読み込み中…</p>
+
+        <fieldset>
+          <legend>出題範囲</legend>
+          <div id="domain-list" class="chip-list"></div>
+        </fieldset>
+
+        <fieldset>
+          <legend>問題数</legend>
+          <div class="chip-list">
+            <label class="chip"><input type="radio" name="count" value="5"><span>5問</span></label>
+            <label class="chip"><input type="radio" name="count" value="10" checked><span>10問</span></label>
+            <label class="chip"><input type="radio" name="count" value="20"><span>20問</span></label>
+            <label class="chip"><input type="radio" name="count" value="0"><span>全部</span></label>
+          </div>
+        </fieldset>
+
+        <fieldset>
+          <legend>モード</legend>
+          <div class="chip-list">
+            <label class="chip"><input type="radio" name="mode" value="random" checked><span>ランダム</span></label>
+            <label class="chip"><input type="radio" name="mode" value="weak"><span>苦手だけ（<b id="weak-count">0</b>問）</span></label>
+          </div>
+        </fieldset>
+
+        <p class="best">最高戦闘力：<b id="best-power">0</b></p>
+        <p class="error" id="start-error" hidden></p>
+        <button class="btn btn-power" id="btn-start" disabled>修行開始</button>
+      </section>
+
+      <section class="card boss-board">
+        <h2 class="board-title">ボス戦</h2>
+        <p class="sub">修行でその分野の問題に <b id="unlock-need">10</b> 問正解するとボスが現れる（同じ問題は何度正解しても 1 問）。<b id="domain-boss-count">4</b> 体を倒すと、最後の敵が姿を現す。</p>
+        <div id="boss-list" class="boss-list"></div>
+      </section>
+    </div>
+
+    <!-- 出題画面（修行・ボス戦共通） -->
+    <section id="screen-quiz" class="screen" hidden>
+      <div class="hud" id="hud">
+        <span id="progress-text">1 / 10</span>
+        <div class="ki-bar" aria-hidden="true"><div class="ki-fill" id="ki-fill"></div></div>
+        <span class="streak" id="streak" hidden></span>
+      </div>
+
+      <div class="battle" id="battle" hidden>
+        <div class="boss-panel">
+          <div class="boss-avatar" id="boss-avatar">
+            <span class="boss-icon" id="boss-icon"></span>
+            <span class="dmg-layer" id="dmg-layer" aria-hidden="true"></span>
+          </div>
+          <div class="boss-info">
+            <div class="boss-name" id="boss-name"></div>
+            <div class="bar bar-boss"><div class="bar-fill" id="boss-hp-fill"></div><span class="bar-text" id="boss-hp-text"></span></div>
+          </div>
+        </div>
+        <p class="battle-msg" id="battle-msg" aria-live="polite"></p>
+        <div class="player-row">
+          <span class="player-label">きみ</span>
+          <div class="bar bar-player"><div class="bar-fill" id="player-hp-fill"></div><span class="bar-text" id="player-hp-text"></span></div>
+          <span class="streak" id="battle-streak" hidden></span>
+        </div>
+        <div class="timer" aria-hidden="true"><div class="timer-fill" id="timer-fill"></div></div>
+        <p class="timer-text"><span id="timer-text"></span></p>
+      </div>
+
+      <article class="card fighter" id="fighter">
+        <div class="q-meta">
+          <span class="tag" id="q-domain"></span>
+          <span class="tag tag-dim" id="q-services"></span>
+          <span class="tag tag-dim" id="q-difficulty"></span>
+        </div>
+        <p class="q-text" id="q-text"></p>
+        <p class="q-hint" id="q-hint"></p>
+        <ol class="choices" id="choices"></ol>
+
+        <div class="feedback" id="feedback" hidden>
+          <p class="verdict" id="verdict"></p>
+          <p class="explanation" id="explanation"></p>
+          <ul class="refs" id="refs"></ul>
+        </div>
+
+        <div class="actions">
+          <button class="btn btn-ghost" id="btn-quit">中断</button>
+          <button class="btn btn-power" id="btn-submit" disabled>決める！</button>
+          <button class="btn btn-power" id="btn-next" hidden>次へ</button>
+        </div>
+      </article>
+      <p class="keys">キー操作：1〜6 で選択 / Enter で決定・次へ</p>
+    </section>
+
+    <!-- 修行の結果 -->
+    <section id="screen-result" class="screen card" hidden>
+      <p class="rank-label">称号</p>
+      <h2 class="rank" id="rank"></h2>
+      <p class="result-power">戦闘力 <b id="result-power">0</b></p>
+      <p class="result-score" id="result-score"></p>
+      <p class="new-record" id="new-record" hidden>自己ベスト更新！</p>
+      <p class="unlock-msg" id="unlock-msg" hidden></p>
+
+      <h3>振り返り</h3>
+      <ol class="review" id="review"></ol>
+
+      <div class="actions">
+        <button class="btn btn-ghost" id="btn-home">トップへ</button>
+        <button class="btn btn-power" id="btn-retry-wrong">間違えた問題だけ再挑戦</button>
+      </div>
+    </section>
+
+    <!-- ボス戦の結果 -->
+    <section id="screen-battle-end" class="screen card" hidden>
+      <div class="end-icon" id="end-icon"></div>
+      <p class="rank-label" id="end-label"></p>
+      <h2 class="rank" id="end-title"></h2>
+      <p class="end-line" id="end-line"></p>
+      <p class="result-score" id="end-score"></p>
+      <p class="unlock-msg" id="end-unlock" hidden></p>
+
+      <h3>振り返り</h3>
+      <ol class="review" id="end-review"></ol>
+
+      <div class="actions">
+        <button class="btn btn-ghost" id="btn-end-home">トップへ</button>
+        <button class="btn btn-power" id="btn-end-retry">もう一度挑む</button>
+      </div>
+    </section>
+  </main>
+
+  <footer class="foot">
+    <p>オリジナル問題による非公式の学習ツールです。AWS とは関係ありません。正解の根拠は各問題の AWS 公式ドキュメントを確認してください。</p>
+    <p>問題や解説の正確さ、試験の合格は保証しません。</p>
+    <p class="version" id="app-version"></p>
+  </footer>
+
+  <script src="app.js"></script>
+</body>
+</html>

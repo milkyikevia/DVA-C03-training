@@ -1,0 +1,375 @@
+[
+  {
+    "id": "s3-001",
+    "domain": "security",
+    "services": [
+      "S3"
+    ],
+    "type": "single",
+    "difficulty": 1,
+    "question": "非公開のバケットに、ログインしていない取引先から 1 回だけ請求書 PDF をアップロードしてもらいたい。取引先に AWS の認証情報は渡したくない。どうすればよいか。",
+    "choices": [
+      "PutObject 用の署名付き URL を短い有効期限で発行し、取引先に渡す",
+      "バケットポリシーで一時的に全員の書き込みを許可し、終わったら戻す",
+      "取引先用の IAM ユーザーを作り、書き込み専用のアクセスキーを渡す",
+      "バケットの ACL で、取引先の IP アドレスからの書き込みを許可する"
+    ],
+    "answer": [
+      0
+    ],
+    "explanation": "署名付き URL は、URL を作った認証情報の権限で、指定したオブジェクトへの操作を期限付きで許可します。ダウンロード（GET）だけでなくアップロード（PUT）にも使えます。一時的な認証情報で作った URL は、その認証情報の期限が来ると使えなくなります。",
+    "references": [
+      "https://docs.aws.amazon.com/AmazonS3/latest/userguide/PresignedUrlUploadObject.html"
+    ]
+  },
+  {
+    "id": "s3-002",
+    "domain": "development",
+    "services": [
+      "S3"
+    ],
+    "type": "single",
+    "difficulty": 1,
+    "question": "数 GB の動画ファイルをアップロードするアプリで、回線が不安定だと最初からやり直しになり、時間もかかる。改善する方法はどれか。",
+    "choices": [
+      "マルチパートアップロードで分割して並行に送り、失敗したパートだけ再送する",
+      "ファイルを ZIP で圧縮してから 1 回の PutObject で送る",
+      "バケットのバージョニングを有効にする",
+      "ストレージクラスを S3 Standard-IA にする"
+    ],
+    "answer": [
+      0
+    ],
+    "explanation": "マルチパートアップロードは、ファイルを複数のパートに分けて並行に送れ、失敗したパートだけを再送できます。100 MB 以上のファイルで推奨され、1 回の PUT で送れるのは 5 GB までです。未完了のアップロードはライフサイクルルールで自動削除できます。",
+    "references": [
+      "https://docs.aws.amazon.com/AmazonS3/latest/userguide/mpuoverview.html"
+    ]
+  },
+  {
+    "id": "s3-003",
+    "domain": "security",
+    "services": [
+      "S3"
+    ],
+    "type": "single",
+    "difficulty": 2,
+    "question": "規制により、取引記録を 7 年間、ルートユーザーを含む誰にも削除・上書きさせずに保管する必要がある。S3 で使う設定はどれか。",
+    "choices": [
+      "オブジェクトロックをコンプライアンスモードで、保持期間 7 年に設定する",
+      "オブジェクトロックをガバナンスモードで、保持期間 7 年に設定する",
+      "バージョニングだけを有効にし、削除されても以前のバージョンから戻せるようにする",
+      "ライフサイクルルールで 7 年後に削除する"
+    ],
+    "answer": [
+      0
+    ],
+    "explanation": "コンプライアンスモードでは、保持期間中はルートユーザーを含めて誰も削除・上書きできず、保持期間を短くすることもできません。ガバナンスモードは特別な権限を持つユーザーなら解除できます。オブジェクトロックにはバージョニングが必要です。",
+    "references": [
+      "https://docs.aws.amazon.com/AmazonS3/latest/userguide/object-lock.html"
+    ]
+  },
+  {
+    "id": "s3-004",
+    "domain": "troubleshooting",
+    "services": [
+      "S3"
+    ],
+    "type": "single",
+    "difficulty": 2,
+    "question": "バージョニングを有効にしたバケットで、バージョン ID を指定せずにオブジェクトを削除してしまい、GET すると 404 になる。最も簡単に元に戻す方法はどれか。",
+    "choices": [
+      "作成された削除マーカーを、そのバージョン ID を指定して削除する",
+      "バケットのバージョニングを無効にし、削除マーカーを消す",
+      "同じキーで空のオブジェクトをアップロードし、元の内容を復元させる",
+      "バージョン ID なしの削除は元に戻せないため、バックアップから戻す"
+    ],
+    "answer": [
+      0
+    ],
+    "explanation": "バージョニングが有効なバケットでバージョン ID なしに削除すると、削除マーカーが作られ、それが最新バージョンになるため 404 が返ります。以前のバージョンは残っているので、削除マーカーを削除すると直前のバージョンが再び最新になります。",
+    "references": [
+      "https://docs.aws.amazon.com/AmazonS3/latest/userguide/ManagingDelMarkers.html"
+    ]
+  },
+  {
+    "id": "s3-005",
+    "domain": "development",
+    "services": [
+      "S3"
+    ],
+    "type": "single",
+    "difficulty": 1,
+    "question": "アップロードされたログは 30 日間はよく参照され、その後 1 年間はほとんど参照されず、1 年を過ぎたら不要になる。運用の手間をかけずにコストを抑える方法はどれか。",
+    "choices": [
+      "ライフサイクルルールで 30 日後に低頻度アクセス用へ移し、1 年後に削除する",
+      "毎月 Lambda 関数で古いオブジェクトを探し、安いストレージクラスにコピーし直す",
+      "バケットのバージョニングを有効にし、古いバージョンを自動で安く保管する",
+      "すべて最初から S3 Glacier Deep Archive に保存し、必要なときに取り出す"
+    ],
+    "answer": [
+      0
+    ],
+    "explanation": "S3 ライフサイクルルールで、経過日数に応じたストレージクラスの移行と、有効期限による削除を自動化できます。最初の 30 日はよく参照されるため、取り出しに時間がかかるアーカイブ用のクラスに最初から入れるのは向きません。",
+    "references": [
+      "https://docs.aws.amazon.com/AmazonS3/latest/userguide/object-lifecycle-mgmt.html"
+    ]
+  },
+  {
+    "id": "s3-006",
+    "domain": "development",
+    "services": [
+      "S3",
+      "Lambda"
+    ],
+    "type": "single",
+    "difficulty": 2,
+    "question": "S3 バケットへの画像アップロードで Lambda 関数を起動し、サムネイルを作っている。サムネイルを同じバケットに保存し始めたところ、関数が止まらずに大量に実行され続けた。最も適切な対策はどれか。",
+    "choices": [
+      "サムネイルの保存先を別のバケットにし、トリガーと出力を分ける",
+      "Lambda 関数のタイムアウトを短くし、ループが続く前に処理を止める",
+      "バケットのバージョニングを有効にし、同じキーへの書き込みを区別する",
+      "Lambda 関数のメモリを増やし、イベントを処理しきれるようにする"
+    ],
+    "answer": [
+      0
+    ],
+    "explanation": "トリガーと同じバケットに出力すると、出力がまたイベントを発生させ、関数がループします。出力先を別のバケットにするか、トリガーを入力用のプレフィックスやサフィックスに限定し、出力がトリガーに一致しないようにします。",
+    "references": [
+      "https://docs.aws.amazon.com/lambda/latest/dg/with-s3.html"
+    ]
+  },
+  {
+    "id": "s3-007",
+    "domain": "security",
+    "services": [
+      "S3"
+    ],
+    "type": "single",
+    "difficulty": 2,
+    "question": "セキュリティ要件で、S3 バケットへのアクセスは HTTPS（TLS）による通信だけに限定しなければならない。どう設定するか。",
+    "choices": [
+      "バケットポリシーで aws:SecureTransport が false のリクエストを拒否する",
+      "デフォルト暗号化を SSE-KMS にし、通信も暗号化されるようにする",
+      "バケットのバージョニングを有効にし、HTTP での上書きを防ぐ",
+      "パブリックアクセスのブロックを有効にし、暗号化されていない通信を遮断する"
+    ],
+    "answer": [
+      0
+    ],
+    "explanation": "aws:SecureTransport は、リクエストが TLS で送られたかどうかを表します。false のときに Deny するバケットポリシーで、暗号化されていない HTTP によるアクセスを拒否できます。SSE-KMS は保存時の暗号化で、通信の暗号化とは別です。",
+    "references": [
+      "https://docs.aws.amazon.com/AmazonS3/latest/userguide/security-best-practices.html"
+    ]
+  },
+  {
+    "id": "s3-008",
+    "domain": "security",
+    "services": [
+      "S3",
+      "KMS"
+    ],
+    "type": "single",
+    "difficulty": 2,
+    "question": "S3 に保存する顧客データを暗号化したい。誰がいつキーを使って復号したかを CloudTrail で監査でき、キーへのアクセスを自社でポリシー管理できる必要がある。どのサーバー側暗号化を選ぶか。",
+    "choices": [
+      "SSE-KMS（カスタマーマネージドキー）",
+      "SSE-S3（S3 マネージドキー）",
+      "SSE-C（リクエストごとに顧客がキーを渡す）",
+      "暗号化しない"
+    ],
+    "answer": [
+      0
+    ],
+    "explanation": "SSE-KMS では、キーの使用が CloudTrail に記録され、カスタマーマネージドキーならキーポリシーで利用者を制御できます。SSE-S3 は手軽ですが、キーの管理や使用の監査を自社で細かく行えません。SSE-C はキーの保管・受け渡しを利用者がすべて担います。",
+    "references": [
+      "https://docs.aws.amazon.com/AmazonS3/latest/userguide/UsingKMSEncryption.html",
+      "https://docs.aws.amazon.com/AmazonS3/latest/userguide/serv-side-encryption.html"
+    ]
+  },
+  {
+    "id": "s3-009",
+    "domain": "security",
+    "services": [
+      "S3"
+    ],
+    "type": "single",
+    "difficulty": 2,
+    "question": "医療データを扱うアプリで、「データはアプリのサーバーを出る前に暗号化され、AWS 側では一度も平文にならない」ことが要件になっている。どの方式を選ぶか。",
+    "choices": [
+      "クライアント側暗号化",
+      "SSE-S3（S3 マネージドキーによるサーバー側暗号化）",
+      "SSE-KMS（KMS キーによるサーバー側暗号化）",
+      "S3 のバージョニングとデフォルト暗号化"
+    ],
+    "answer": [
+      0
+    ],
+    "explanation": "サーバー側暗号化では、S3 がデータを受け取ってから保存時に暗号化します。AWS に平文を渡さないことが要件なら、アプリ側で暗号化してから送るクライアント側暗号化を使います。AWS Encryption SDK や Amazon S3 暗号化クライアントが利用できます。",
+    "references": [
+      "https://docs.aws.amazon.com/AmazonS3/latest/userguide/UsingClientSideEncryption.html"
+    ]
+  },
+  {
+    "id": "s3-010",
+    "domain": "security",
+    "services": [
+      "S3",
+      "VPC"
+    ],
+    "type": "single",
+    "difficulty": 3,
+    "question": "社内データを置く S3 バケットには、自社の VPC からのアクセスだけを許可したい。VPC には S3 のゲートウェイエンドポイントを作成済み。バケット側で何を設定するか。",
+    "choices": [
+      "バケットポリシーで、自社の VPC エンドポイント以外からのリクエストを拒否する",
+      "バケットの ACL で VPC の CIDR を許可し、それ以外の送信元を拒否する",
+      "バケットのデフォルト暗号化を有効にし、VPC の外からはデータを復号できないようにする",
+      "S3 Transfer Acceleration を有効にし、VPC 経由の通信だけを受け付ける"
+    ],
+    "answer": [
+      0
+    ],
+    "explanation": "バケットポリシーの aws:SourceVpce（または aws:SourceVpc）条件で、特定の VPC エンドポイントを経由したリクエストだけを許可できます。Deny を使う場合は、管理作業に必要なアクセスまで締め出さないよう注意します。",
+    "references": [
+      "https://docs.aws.amazon.com/AmazonS3/latest/userguide/example-bucket-policies-vpc-endpoint.html"
+    ]
+  },
+  {
+    "id": "s3-011",
+    "domain": "troubleshooting",
+    "services": [
+      "S3"
+    ],
+    "type": "single",
+    "difficulty": 3,
+    "question": "大量の画像を 1 つのプレフィックスに書き込むバッチで、S3 から 503 Slow Down が返ることがある。スループットを上げる設計として適切なものはどれか。",
+    "choices": [
+      "オブジェクトを複数のプレフィックスに分散し、並列に書き込む",
+      "すべての画像を 1 つの大きな ZIP ファイルにまとめて、1 回で書き込む",
+      "バケットのバージョニングを有効にし、書き込みの競合を避ける",
+      "ストレージクラスを S3 Glacier にし、書き込みの上限を引き上げる"
+    ],
+    "answer": [
+      0
+    ],
+    "explanation": "S3 はプレフィックスごとに、毎秒少なくとも 3,500 件の PUT/COPY/POST/DELETE と 5,500 件の GET/HEAD を処理できます。プレフィックスを分けて並列化すると、全体のスループットを上げられます。503 Slow Down が出たら、バックオフして再試行します。",
+    "references": [
+      "https://docs.aws.amazon.com/AmazonS3/latest/userguide/optimizing-performance.html"
+    ]
+  },
+  {
+    "id": "cloudfront-001",
+    "domain": "security",
+    "services": [
+      "CloudFront",
+      "S3"
+    ],
+    "type": "single",
+    "difficulty": 2,
+    "question": "S3 バケットを CloudFront のオリジンにしている。利用者には必ず CloudFront 経由でアクセスさせ、バケットへの直接アクセスは拒否したい。現在推奨される方法はどれか。",
+    "choices": [
+      "OAC を設定し、バケットポリシーでそのディストリビューションだけを許可する",
+      "バケットを公開し、オブジェクトの URL を推測されにくい名前にしておく",
+      "バケットの ACL で、CloudFront のエッジの IP アドレス範囲だけを許可する",
+      "S3 の静的ウェブサイトホスティングを有効にし、CloudFront からだけ読ませる"
+    ],
+    "answer": [
+      0
+    ],
+    "explanation": "OAC を使うと、CloudFront が署名したリクエストで S3 にアクセスし、バケットポリシーの条件（AWS:SourceArn）で特定のディストリビューションだけを許可できます。OAC は従来の OAI より推奨されており、SSE-KMS で暗号化したオブジェクトにも対応します。",
+    "references": [
+      "https://docs.aws.amazon.com/AmazonCloudFront/latest/DeveloperGuide/private-content-restricting-access-to-s3.html"
+    ]
+  },
+  {
+    "id": "cloudfront-002",
+    "domain": "security",
+    "services": [
+      "CloudFront"
+    ],
+    "type": "single",
+    "difficulty": 2,
+    "question": "有料会員だけが動画を視聴できるサイトを作る。1 本の動画は数百個の小さなファイルに分かれて配信される。URL を変えずに、会員エリアのファイルすべてへのアクセスを許可したい。CloudFront で使う仕組みはどれか。",
+    "choices": [
+      "署名付き Cookie",
+      "ファイルごとの署名付き URL",
+      "S3 の署名付き URL",
+      "CloudFront の地理的制限"
+    ],
+    "answer": [
+      0
+    ],
+    "explanation": "署名付き Cookie は、1 つの Cookie で複数の制限付きファイルへのアクセスを許可でき、URL を変える必要がありません。個別のファイルを配る場合や、Cookie を使えないクライアントには署名付き URL が向いています。",
+    "references": [
+      "https://docs.aws.amazon.com/AmazonCloudFront/latest/DeveloperGuide/private-content-choosing-signed-urls-cookies.html"
+    ]
+  },
+  {
+    "id": "cloudfront-003",
+    "domain": "development",
+    "services": [
+      "CloudFront"
+    ],
+    "type": "single",
+    "difficulty": 2,
+    "question": "すべてのリクエストで、ビューワーリクエストのヘッダーを見て URL を書き換えたい。処理は軽く、大量のリクエストを低レイテンシー・低コストで処理したい。外部のネットワークへのアクセスは不要。最も適したものはどれか。",
+    "choices": [
+      "CloudFront Functions",
+      "Lambda@Edge",
+      "オリジンの ALB のリスナールール",
+      "API Gateway のマッピングテンプレート"
+    ],
+    "answer": [
+      0
+    ],
+    "explanation": "CloudFront Functions は、ビューワーリクエスト・レスポンスでのヘッダー操作や URL の書き換えなど、短く軽い処理向けで、大量のリクエストを低コストで処理できます。ネットワークアクセスやオリジン側のイベント、長い処理が必要な場合は Lambda@Edge を使います。",
+    "references": [
+      "https://docs.aws.amazon.com/AmazonCloudFront/latest/DeveloperGuide/edge-functions-choosing.html"
+    ]
+  },
+  {
+    "id": "cloudfront-004",
+    "domain": "security",
+    "services": [
+      "CloudFront"
+    ],
+    "type": "single",
+    "difficulty": 2,
+    "question": "CloudFront の署名付き URL を発行するアプリを作る。署名に使うキーの管理方法として、現在推奨されているものはどれか。",
+    "choices": [
+      "信頼されたキーグループに公開鍵を登録し、秘密鍵で署名する",
+      "ルートユーザーで CloudFront のキーペアを作成し、その秘密鍵で署名する",
+      "IAM ユーザーのアクセスキーで、URL に SigV4 署名を付ける",
+      "KMS の対称キーで署名し、CloudFront に KMS で検証させる"
+    ],
+    "answer": [
+      0
+    ],
+    "explanation": "署名者には、信頼されたキーグループを使う方法が推奨されています。キーグループは IAM で管理でき、ルートユーザーを使う必要がありません。アプリは秘密鍵で署名し、CloudFront は登録された公開鍵で検証します。",
+    "references": [
+      "https://docs.aws.amazon.com/AmazonCloudFront/latest/DeveloperGuide/private-content-trusted-signers.html"
+    ]
+  },
+  {
+    "id": "cloudfront-005",
+    "domain": "troubleshooting",
+    "services": [
+      "CloudFront"
+    ],
+    "type": "single",
+    "difficulty": 2,
+    "question": "CloudFront のキャッシュヒット率が低く、オリジンへのリクエストが多い。調べると、キャッシュキーにすべてのクエリ文字列・Cookie・ヘッダーが含まれていた。コンテンツの内容はクエリ文字列の page だけで変わる。どう改善するか。",
+    "choices": [
+      "キャッシュポリシーで、キャッシュキーを page だけに絞る",
+      "TTL を 0 にし、オリジンからの応答を毎回最新にする",
+      "オリジンのインスタンスを増やし、増えたリクエストを処理する",
+      "ディストリビューションを無効にして作り直し、キャッシュをリセットする"
+    ],
+    "answer": [
+      0
+    ],
+    "explanation": "キャッシュキーに含まれる値が多いほど、同じ内容でも別のキャッシュとして扱われ、ヒット率が下がります。内容に影響する値だけをキャッシュキーに含めます。オリジンに渡す必要があるがキャッシュキーには不要な値は、オリジンリクエストポリシーで転送します。",
+    "references": [
+      "https://docs.aws.amazon.com/AmazonCloudFront/latest/DeveloperGuide/cache-hit-ratio.html"
+    ]
+  }
+]
